@@ -9,8 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Calculator, Edit3, Save, Target, TrendingUp, User, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { db } from "@/lib/firebase";
-import { doc, updateDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { saveUserProfile, UserProfile } from "@/lib/userService";
 import { useToast } from "@/hooks/use-toast";
 
 const Profile = () => {
@@ -34,12 +33,12 @@ const Profile = () => {
       setUserProfile({
         name: authProfile.displayName || "",
         age: authProfile.age ? String(authProfile.age) : "",
-        gender: (authProfile.gender as any) || "",
+        gender: authProfile.gender || "",
         height: authProfile.height ? String(authProfile.height) : "",
         weight: authProfile.weight ? String(authProfile.weight) : "",
-        goal: (authProfile.fitnessGoal as any) || "",
-        experience: (authProfile.experienceLevel as any) || "",
-        timePreference: (authProfile.preferredWorkoutTime as any) || "",
+        goal: authProfile.fitnessGoal || "",
+        experience: authProfile.experienceLevel || "",
+        timePreference: authProfile.preferredWorkoutTime || "",
       });
     }
   }, [authProfile]);
@@ -107,54 +106,19 @@ const Profile = () => {
     setIsSaving(true);
     
     try {
-      // Build proposed values from form
-      const proposed: any = {
+      const payload: Partial<UserProfile> = {
         displayName: userProfile.name || null,
         age: userProfile.age ? parseInt(userProfile.age) : null,
-        gender: userProfile.gender || null,
+        gender: userProfile.gender as any || null,
         height: userProfile.height ? parseInt(userProfile.height) : null,
         weight: userProfile.weight ? parseFloat(userProfile.weight) : null,
-        fitnessGoal: userProfile.goal || null,
-        experienceLevel: userProfile.experience || null,
-        preferredWorkoutTime: userProfile.timePreference || null,
+        fitnessGoal: userProfile.goal as any || null,
+        experienceLevel: userProfile.experience as any || null,
+        preferredWorkoutTime: userProfile.timePreference as any || null,
       };
 
-      // Current values from profile for diffing
-      const current = {
-        displayName: authProfile?.displayName ?? null,
-        age: authProfile?.age ?? null,
-        gender: (authProfile as any)?.gender ?? null,
-        height: authProfile?.height ?? null,
-        weight: authProfile?.weight ?? null,
-        fitnessGoal: (authProfile as any)?.fitnessGoal ?? null,
-        experienceLevel: (authProfile as any)?.experienceLevel ?? null,
-        preferredWorkoutTime: (authProfile as any)?.preferredWorkoutTime ?? null,
-      } as any;
-
-      // Compute minimal update payload (skip nulls and unchanged)
-      const updateData: any = {};
-      Object.keys(proposed).forEach((key) => {
-        const nextValue = proposed[key];
-        if (nextValue !== null && nextValue !== current[key]) {
-          updateData[key] = nextValue;
-        }
-      });
-
-      // If nothing changed, exit quickly
-      if (Object.keys(updateData).length === 0) {
-        setIsEditing(false);
-        toast({ title: "No changes", description: "Your profile is already up to date." });
-        return;
-      }
-
-      // Add server timestamp
-      updateData.updatedAt = serverTimestamp();
-
-      // Optimistic UI: close edit mode before the network round-trip
       setIsEditing(false);
-
-      // Upsert the document - auto-create if missing, merge if exists
-      await setDoc(doc(db, "users", user.uid), updateData, { merge: true });
+      await saveUserProfile(user.uid, payload);
       
       toast({
         title: "Success!",
@@ -240,7 +204,7 @@ const Profile = () => {
                           disabled={isSaving}
                         />
                       ) : (
-                        <div className="p-2 bg-muted rounded">{userProfile.name || "Not set"}</div>
+                        <div className="p-2 bg-muted rounded">{userProfile.name || "Complete your profile"}</div>
                       )}
                     </div>
                     
@@ -256,7 +220,7 @@ const Profile = () => {
                             disabled={isSaving}
                           />
                         ) : (
-                          <div className="p-2 bg-muted rounded">{userProfile.age || "Not set"}</div>
+                          <div className="p-2 bg-muted rounded">{userProfile.age || "Complete your profile"}</div>
                         )}
                       </div>
                       
@@ -278,7 +242,7 @@ const Profile = () => {
                             </SelectContent>
                           </Select>
                         ) : (
-                          <div className="p-2 bg-muted rounded capitalize">{userProfile.gender || "Not set"}</div>
+                          <div className="p-2 bg-muted rounded capitalize">{userProfile.gender || "Complete your profile"}</div>
                         )}
                       </div>
                     </div>
@@ -297,7 +261,7 @@ const Profile = () => {
                             disabled={isSaving}
                           />
                         ) : (
-                          <div className="p-2 bg-muted rounded">{userProfile.height ? `${userProfile.height} cm` : "Not set"}</div>
+                          <div className="p-2 bg-muted rounded">{userProfile.height ? `${userProfile.height} cm` : "Complete your profile"}</div>
                         )}
                       </div>
                       
@@ -312,7 +276,7 @@ const Profile = () => {
                             disabled={isSaving}
                           />
                         ) : (
-                          <div className="p-2 bg-muted rounded">{userProfile.weight ? `${userProfile.weight} kg` : "Not set"}</div>
+                          <div className="p-2 bg-muted rounded">{userProfile.weight ? `${userProfile.weight} kg` : "Complete your profile"}</div>
                         )}
                       </div>
                     </div>
@@ -337,7 +301,7 @@ const Profile = () => {
                         </Select>
                       ) : (
                         <div className="p-2 bg-muted rounded capitalize">
-                          {userProfile.goal ? userProfile.goal.replace('-', ' ') : "Not set"}
+                          {userProfile.goal ? userProfile.goal.replace('-', ' ') : "Complete your profile"}
                         </div>
                       )}
                     </div>
@@ -433,18 +397,18 @@ const Profile = () => {
                         <div className="flex justify-between items-center mb-2">
                           <span className="font-medium">Primary Goal</span>
                           <Badge variant="secondary">
-                            {userProfile.goal ? userProfile.goal.replace('-', ' ') : "Not set"}
+                            {userProfile.goal ? userProfile.goal.replace('-', ' ') : "Complete your profile"}
                           </Badge>
                         </div>
                         <div className="text-sm text-muted-foreground">
-                          Workout Preference: {userProfile.timePreference || "Not set"} sessions
+                          Workout Preference: {userProfile.timePreference || "Complete your profile"}
                         </div>
                       </div>
                       
                       <div className="p-4 border rounded-lg">
                         <div className="flex justify-between items-center mb-2">
                           <span className="font-medium">Experience Level</span>
-                          <Badge variant="outline">{userProfile.experience || "Not set"}</Badge>
+                          <Badge variant="outline">{userProfile.experience || "Complete your profile"}</Badge>
                         </div>
                       </div>
                     </div>

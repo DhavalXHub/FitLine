@@ -88,7 +88,7 @@ const baseWorkouts: Record<string, Workout[]> = {
           videoThumbnail: "https://img.youtube.com/vi/pSHjTRCQxIw/maxresdefault.jpg"
         }
       ],
-      guideLink: "https://FitLine-Gym.com/blog/5-minute-morning-routine",
+      guideLink: "https://PureBuild.com/blog/5-minute-morning-routine",
       blogTitle: "5-Minute Morning Routine That Actually Works",
       targetMuscles: ["Full Body", "Core", "Cardiovascular"],
       equipment: ["None"],
@@ -137,7 +137,7 @@ const baseWorkouts: Record<string, Workout[]> = {
           videoThumbnail: "https://img.youtube.com/vi/gsNoPYwWXeM/maxresdefault.jpg"
         }
       ],
-      guideLink: "https://FitLine-Gym.com/blog/power-burst-workout",
+      guideLink: "https://PureBuild.com/blog/power-burst-workout",
       blogTitle: "Power Burst: Maximize Results in Minimal Time",
       targetMuscles: ["Full Body", "Lower Body", "Core"],
       equipment: ["None"],
@@ -212,7 +212,7 @@ const baseWorkouts: Record<string, Workout[]> = {
           videoThumbnail: "https://img.youtube.com/vi/4vTJHUDB5ak/maxresdefault.jpg"
         }
       ],
-      guideLink: "https://FitLine-Gym.com/blog/full-body-power-workout",
+      guideLink: "https://PureBuild.com/blog/full-body-power-workout",
       blogTitle: "The Science Behind 30-Minute Workouts",
       targetMuscles: ["Full Body", "Upper Body", "Lower Body", "Core"],
       equipment: ["Dumbbells (optional)"],
@@ -235,7 +235,7 @@ const baseWorkouts: Record<string, Workout[]> = {
         { name: "Bent-over Rows", sets: 3, reps: "12 reps", rest: "90 seconds" },
         { name: "Core Circuit", sets: 3, reps: "30 seconds each", rest: "60 seconds" }
       ],
-      guideLink: "https://FitLine-Gym.com/blog/strength-foundation",
+      guideLink: "https://PureBuild.com/blog/strength-foundation",
       blogTitle: "Building Functional Strength: A Complete Guide",
       targetMuscles: ["Full Body", "Posterior Chain", "Core"],
       equipment: ["Dumbbells", "Resistance Bands"],
@@ -261,7 +261,7 @@ const baseWorkouts: Record<string, Workout[]> = {
         { name: "Core Complex", sets: 3, reps: "45 seconds each", rest: "60 seconds" },
         { name: "Cool-down", sets: 1, reps: "10 minutes", notes: "Recovery and flexibility" }
       ],
-      guideLink: "https://FitLine-Gym.com/blog/athletic-performance",
+      guideLink: "https://PureBuild.com/blog/athletic-performance",
       blogTitle: "Building Athletic Performance in 60 Minutes",
       targetMuscles: ["Full Body", "Explosive Power", "Cardiovascular"],
       equipment: ["Barbell", "Box", "Pull-up Bar"],
@@ -284,7 +284,7 @@ const baseWorkouts: Record<string, Workout[]> = {
         { name: "Overhead Press", sets: 3, reps: "8-12 reps", rest: "90 seconds" },
         { name: "Accessory Work", sets: 3, reps: "12-15 reps each", rest: "60 seconds" }
       ],
-      guideLink: "https://FitLine-Gym.com/blog/hypertrophy-focus",
+      guideLink: "https://PureBuild.com/blog/hypertrophy-focus",
       blogTitle: "Hypertrophy Training: Science-Based Approach",
       targetMuscles: ["Upper Body", "Lower Body", "Shoulders"],
       equipment: ["Barbell", "Dumbbells", "Bench"],
@@ -311,7 +311,7 @@ const baseWorkouts: Record<string, Workout[]> = {
         { name: "Skill Work", sets: 3, reps: "10 minutes each", rest: "90 seconds" },
         { name: "Recovery Protocol", sets: 1, reps: "15 minutes", notes: "Cool-down and stretching" }
       ],
-      guideLink: "https://FitLine-Gym.com/blog/ultimate-challenge",
+      guideLink: "https://PureBuild.com/blog/ultimate-challenge",
       blogTitle: "Beast Mode: The Psychology of Extreme Training",
       targetMuscles: ["Full Body", "CNS", "Endurance"],
       equipment: ["Full Gym", "Advanced Equipment"],

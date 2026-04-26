@@ -7,9 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { doc, updateDoc, setDoc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import { saveUserProfile } from "@/lib/userService";
+import { toast } from "sonner";
 
 const Setup = () => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -40,41 +40,35 @@ const Setup = () => {
   };
 
   const saveProfile = async () => {
-    if (!user) return;
+    if (!user) {
+      toast.error("You must be logged in to save your profile.");
+      return;
+    }
     
     setLoading(true);
+
     try {
-      const userRef = doc(db, "users", user.uid);
-      const existing = await getDoc(userRef);
       const payload = {
-        displayName: formData.name,
-        age: parseInt(formData.age) || null,
-        gender: formData.gender || null,
-        height: parseInt(formData.height) || null,
-        weight: parseFloat(formData.weight) || null,
-        fitnessGoal: formData.goal || null,
-        experienceLevel: formData.experience || null,
-        preferredWorkoutTime: formData.timePreference || null,
-        intensityLevel: formData.workoutDays || null,
-        updatedAt: new Date(),
-      } as any;
+        uid: user.uid,
+        email: user.email,
+        displayName: formData.name || user.displayName || null,
+        age: formData.age ? parseInt(formData.age) : null,
+        gender: formData.gender as "male" | "female" | "other" | null,
+        height: formData.height ? parseInt(formData.height) : null,
+        weight: formData.weight ? parseFloat(formData.weight) : null,
+        fitnessGoal: formData.goal as any || null,
+        experienceLevel: formData.experience as any || null,
+        preferredWorkoutTime: formData.timePreference as any || null,
+        workoutDays: formData.workoutDays ? parseInt(formData.workoutDays) : null,
+      };
 
-      if (!existing.exists()) {
-        await setDoc(userRef, {
-          uid: user.uid,
-          email: user.email,
-          displayName: formData.name || user.displayName,
-          createdAt: new Date(),
-          ...payload,
-        });
-      } else {
-        await updateDoc(userRef, payload);
-      }
-
+      await saveUserProfile(user.uid, payload);
       await refreshProfile();
+      toast.success("Profile saved successfully!");
       navigate("/dashboard");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error saving profile:", error);
+      toast.error(error.message || "Failed to save profile. Ensure your internet connection is active.");
     } finally {
       setLoading(false);
     }

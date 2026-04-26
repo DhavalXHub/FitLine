@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MessageCircle, Send, X, Zap } from "lucide-react";
-import { askAICoach, type ChatMessage } from "@/lib/ai";
+import { askAICoach, type ChatMessage } from "@/lib/aiService";
 import { useAuth } from "@/contexts/AuthContext";
 
 export const AICoach = () => {
@@ -35,7 +35,7 @@ export const AICoach = () => {
     setMessages((prev) => [...prev, { type: "user", content: input }]);
     setIsThinking(true);
     try {
-      const reply = await askAICoach(input, chatHistory, userProfile as any);
+      const reply = await askAICoach(input, chatHistory, userProfile);
       setMessages((prev) => [...prev, { type: "ai", content: reply }]);
     } catch {
       setMessages((prev) => [
@@ -102,7 +102,7 @@ export const AICoach = () => {
                   className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[80%] p-3 rounded-lg text-sm ${
+                    className={`max-w-[80%] p-3 rounded-lg text-sm whitespace-pre-wrap ${
                       msg.type === 'user'
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-muted text-foreground'
@@ -142,7 +142,7 @@ export const AICoach = () => {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground mt-2 text-center">
-                {import.meta.env.VITE_AI_ENDPOINT ? 'Powered by your AI endpoint' : 'Running local coaching guidance'}
+                {import.meta.env.VITE_GEMINI_API_KEY ? 'Powered by Google Gemini AI' : 'Running AI Demo Mode'}
               </p>
             </div>
           </CardContent>

@@ -12,13 +12,13 @@ const Landing = () => {
         <div className="absolute inset-0 bg-gradient-hero opacity-90 z-10" />
         <img 
           src={heroImage} 
-          alt="FitLine-Gym Fitness" 
+          alt="PureBuild Fitness" 
           className="absolute inset-0 w-full h-full object-cover"
         />
         
         <div className="relative z-20 text-center px-4 max-w-4xl mx-auto">
           <h1 className="font-heading text-6xl md:text-8xl text-white mb-6 leading-tight">
-            FitLine-Gym
+            PureBuild
           </h1>
           <p className="text-2xl md:text-3xl text-white mb-4 font-light">
             No time? No problem.
@@ -42,7 +42,7 @@ const Landing = () => {
       <section className="py-20 px-4 bg-background">
         <div className="max-w-6xl mx-auto">
           <h2 className="font-heading text-4xl md:text-6xl text-center mb-16 text-foreground">
-            WHY FitLine-Gym?
+            WHY PureBuild?
           </h2>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">

@@ -15,7 +15,7 @@ import {
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Mail, Lock, User, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, User, Eye, EyeOff, Home } from "lucide-react";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -42,26 +42,72 @@ const Auth = () => {
     setError("");
 
     try {
-      let userCredential: UserCredential;
+      let userCredential: UserCredential | null = null;
 
       if (isLogin) {
-        userCredential = await signInWithEmailAndPassword(auth, email, password);
+        // Attempt to log in first
+        try {
+          userCredential = await signInWithEmailAndPassword(auth, email, password);
+        } catch (signInErr: any) {
+          // If the account doesn't exist or invalid credentials, attempt to create it automatically
+          if (signInErr.code === "auth/invalid-credential" || signInErr.code === "auth/user-not-found") {
+            try {
+              userCredential = await createUserWithEmailAndPassword(auth, email, password);
+              
+              // Create user profile in Firestore
+              await setDoc(doc(db, "users", userCredential.user.uid), {
+                uid: userCredential.user.uid,
+                email: userCredential.user.email,
+                displayName: name || email.split('@')[0],
+                createdAt: new Date(),
+              });
+            } catch (signUpErr: any) {
+              if (signUpErr.code === "auth/email-already-in-use") {
+                throw new Error("Invalid password. Please check your credentials.");
+              } else {
+                throw signUpErr;
+              }
+            }
+          } else {
+            throw signInErr;
+          }
+        }
       } else {
-        userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        
-        // Create user profile in Firestore
-        await setDoc(doc(db, "users", userCredential.user.uid), {
-          uid: userCredential.user.uid,
-          email: userCredential.user.email,
-          displayName: name || userCredential.user.displayName,
-          createdAt: new Date(),
-        });
+        // Attempt to sign up first
+        try {
+          userCredential = await createUserWithEmailAndPassword(auth, email, password);
+          
+          // Create user profile in Firestore
+          await setDoc(doc(db, "users", userCredential.user.uid), {
+            uid: userCredential.user.uid,
+            email: userCredential.user.email,
+            displayName: name || email.split('@')[0],
+            createdAt: new Date(),
+          });
+        } catch (signUpErr: any) {
+          // If the account already exists, attempt to log them in automatically
+          if (signUpErr.code === "auth/email-already-in-use") {
+            try {
+              userCredential = await signInWithEmailAndPassword(auth, email, password);
+            } catch (signInErr: any) {
+              if (signInErr.code === "auth/invalid-credential" || signInErr.code === "auth/wrong-password") {
+                throw new Error("Account already exists. Please provide the correct password to log in.");
+              } else {
+                throw signInErr;
+              }
+            }
+          } else {
+            throw signUpErr;
+          }
+        }
       }
 
       // Always land on dashboard; we'll prompt to complete profile there
-      navigate("/dashboard");
+      if (userCredential) {
+        navigate("/dashboard");
+      }
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message || "An error occurred during authentication.");
     } finally {
       setLoading(false);
     }
@@ -93,11 +139,20 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
+      <Button 
+        variant="ghost" 
+        className="absolute top-4 left-4 md:top-8 md:left-8 text-muted-foreground hover:text-foreground" 
+        onClick={() => navigate("/")}
+      >
+        <Home className="mr-2 h-4 w-4" />
+        Back to Home
+      </Button>
+
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="font-heading text-2xl">
-            {isLogin ? "Welcome Back" : "Join FitLine-Gym"}
+          <CardTitle className="text-3xl font-heading text-center font-bold tracking-tight">
+            {isLogin ? "Welcome Back" : "Join PureBuild"}
           </CardTitle>
           <p className="text-muted-foreground">
             {isLogin ? "Sign in to continue your fitness journey" : "Start your fitness journey today"}

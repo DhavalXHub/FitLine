@@ -19,7 +19,7 @@ If you're seeing the error: `Firebase: Error (auth/api-key-not-valid.-please-pas
 
 1. In your Firebase project dashboard, click the **Web icon** (`</>`) or "Add app" > Web
 2. Register your app:
-   - App nickname: `FitLine Gym` (or any name)
+   - App nickname: `PureBuild` (or any name)
    - **Do NOT** check "Also set up Firebase Hosting"
    - Click "Register app"
 
@@ -159,9 +159,9 @@ Here's what a correctly formatted `.env.local` file should look like:
 ```env
 # Firebase Configuration
 VITE_FIREBASE_API_KEY=AIzaSyC7xX9Y2Z3A4B5C6D7E8F9G0H1I2J3K4L5M6
-VITE_FIREBASE_AUTH_DOMAIN=fitline-gym-12345.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=fitline-gym-12345
-VITE_FIREBASE_STORAGE_BUCKET=fitline-gym-12345.appspot.com
+VITE_FIREBASE_AUTH_DOMAIN=PureBuild-12345.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=PureBuild-12345
+VITE_FIREBASE_STORAGE_BUCKET=PureBuild-12345.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=123456789012
 VITE_FIREBASE_APP_ID=1:123456789012:web:abc123def456ghi789
 VITE_FIREBASE_MEASUREMENT_ID=G-XXXXXXXXXX

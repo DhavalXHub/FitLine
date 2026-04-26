@@ -3,20 +3,7 @@ import { User, onAuthStateChanged, signOut } from "firebase/auth";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 
-interface UserProfile {
-  uid: string;
-  email: string | null;
-  displayName: string | null;
-  gender?: "male" | "female" | "other";
-  age?: number;
-  height?: number;
-  weight?: number;
-  fitnessGoal?: "weight_loss" | "muscle_gain" | "endurance" | "general";
-  experienceLevel?: "beginner" | "intermediate" | "advanced";
-  preferredWorkoutTime?: "morning" | "afternoon" | "evening";
-  intensityLevel?: "quickie" | "classic" | "power" | "beast";
-  createdAt: Date;
-}
+import { UserProfile } from "@/lib/userService";
 
 interface AuthContextType {
   user: User | null;
@@ -51,19 +38,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       if (userDoc.exists()) {
         const data = userDoc.data();
         setUserProfile({
+          ...data,
           uid: data.uid,
           email: data.email,
           displayName: data.displayName,
-          gender: data.gender,
-          age: data.age,
-          height: data.height,
-          weight: data.weight,
-          fitnessGoal: data.fitnessGoal,
-          experienceLevel: data.experienceLevel,
-          preferredWorkoutTime: data.preferredWorkoutTime,
-          intensityLevel: data.intensityLevel,
           createdAt: data.createdAt?.toDate() || new Date(),
-        });
+          updatedAt: data.updatedAt?.toDate() || new Date(),
+        } as UserProfile);
       }
     } catch (error) {
       console.error("Error fetching user profile:", error);
@@ -106,19 +87,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             if (docSnap.exists()) {
               const data: any = docSnap.data();
               setUserProfile({
+                ...data,
                 uid: data.uid ?? currentUser.uid,
                 email: data.email ?? currentUser.email,
                 displayName: data.displayName ?? currentUser.displayName,
-                gender: data.gender,
-                age: data.age,
-                height: data.height,
-                weight: data.weight,
-                fitnessGoal: data.fitnessGoal,
-                experienceLevel: data.experienceLevel,
-                preferredWorkoutTime: data.preferredWorkoutTime,
-                intensityLevel: data.intensityLevel,
                 createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(),
-              });
+                updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate() : new Date(),
+              } as UserProfile);
             } else {
               // Fallback to minimal profile from auth while document is missing
               setUserProfile({
@@ -126,7 +101,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
                 email: currentUser.email,
                 displayName: currentUser.displayName,
                 createdAt: new Date(),
-              });
+              } as UserProfile);
             }
             setLoading(false);
           },

@@ -1,4 +1,4 @@
-# FitLine Gym - AI-Powered Fitness Application
+# PureBuild - AI-Powered Fitness Application
 
 A modern, AI-powered fitness application built with React, TypeScript, and Firebase. Get personalized workout plans, track your progress, and receive AI-powered coaching advice.
 
