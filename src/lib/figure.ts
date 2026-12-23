@@ -161,6 +161,11 @@ export const createStage = (canvas: HTMLCanvasElement, info: MoveInfo, marks = f
   const center = new THREE.Vector3();
   const box = new THREE.Box3();
   for (let i = 0; i < 24; i++) { const b = build(poseAt(info, (i / 24) * info.time)); [b.head, ...[b.R, b.L].flatMap((s) => Object.values(s))].forEach((p) => box.expandByPoint(v(p as V3))); }
+  // Benches, bars and machines have to be in the picture too.
+  info.props?.forEach((p) => {
+    if (p.k === "box") { const half = new THREE.Vector3(...p.size).multiplyScalar(0.5), at = new THREE.Vector3(...p.at); box.expandByPoint(at.clone().sub(half)); box.expandByPoint(at.add(half)); }
+    if (p.k === "rod") { box.expandByPoint(new THREE.Vector3(...p.from)); box.expandByPoint(new THREE.Vector3(...p.to)); }
+  });
   if (info.props?.some((p) => p.k === "barbell")) box.expandByVector(new THREE.Vector3(0, 0, 0.15));
   box.expandByScalar(0.13); box.min.y = Math.min(0, box.min.y); box.getCenter(center);
   const size = box.getSize(new THREE.Vector3());

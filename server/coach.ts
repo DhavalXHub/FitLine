@@ -7,7 +7,7 @@ export interface CoachEnv {
   GEMINI_MODEL?: string;
   VITE_FIREBASE_PROJECT_ID?: string;
 }
-interface Options { allowAnonymous?: boolean; fetcher?: typeof fetch; verify?: (token: string, projectId: string) => Promise<string> }
+interface Options { /** How long to wait for the main model before asking the lighter one too. */ patience?: number; allowAnonymous?: boolean; fetcher?: typeof fetch; verify?: (token: string, projectId: string) => Promise<string> }
 
 const keys = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 const verifyFirebase = async (token: string, projectId: string) => {
@@ -25,6 +25,8 @@ const limited = (who: string, now = Date.now()) => {
   if (hits.size > 5000) for (const [k, v] of hits) if (now - v[v.length - 1] > WINDOW) hits.delete(k);
   return false;
 };
+
+class Failed extends Error { constructor(public response: Response, /** Trying another model would not help. */ public final: boolean) { super("failed"); } }
 
 const RULES = `You are the coach inside FitLine, a workout planner. You can see this user's real data below and through tools.
 - Answer from the data. If it is not there, say you do not have it. Never invent sessions, numbers or app features.
@@ -80,28 +82,42 @@ export async function handleCoach(req: Request, env: CoachEnv, o: Options = {}):
   const payload = JSON.stringify({ systemInstruction: { parts: [{ text: `${RULES}\n\nUSER DATA\n${body.context}` }] }, contents: body.contents, tools });
   // The main model is sometimes overloaded, so a lighter one takes over instead of failing the user.
   const models = [...new Set([env.GEMINI_MODEL || "gemini-flash-latest", "gemini-flash-lite-latest"])];
-  let failure = reply(502, { error: "The AI service did not answer.", code: "upstream" });
-  for (const [i, model] of models.entries()) {
+  const over = new AbortController();
+  const attempt = async (model: string): Promise<Response> => {
+    let failure = reply(502, { error: "The AI service did not answer.", code: "upstream" });
+    let final = false;
     try {
       const res = await (o.fetcher ?? fetch)(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: payload,
-        signal: AbortSignal.timeout(i === 0 ? 15_000 : 30_000),
+        signal: AbortSignal.any([AbortSignal.timeout(40_000), over.signal]),
       });
       if (res.ok) {
         const parts = (await res.json())?.candidates?.[0]?.content?.parts;
         if (parts?.length) return reply(200, { content: { role: "model", parts } });
-        console.error("Empty answer from", model);
-        continue;
+        throw new Failed(failure, false);
       }
       console.error("Gemini error", model, res.status, (await res.text()).slice(0, 300));
       if (res.status === 429) failure = reply(503, { error: "The AI service has reached its usage limit.", code: "quota" });
-      else if (res.status < 500) break;
+      else if (res.status < 500) final = true;
     } catch (e) {
+      if (e instanceof Failed || over.signal.aborted) throw e;
       console.error("Coach request failed", model, e instanceof Error ? e.name : "unknown");
       failure = reply(504, { error: "The AI service took too long.", code: "upstream" });
     }
-  }
-  return failure;
+    throw new Failed(failure, final);
+  };
+
+  // If the main model fails, or has not answered after a few seconds, the lighter one starts too. The first answer wins.
+  const first = attempt(models[0]);
+  const second = new Promise<Response>((resolve, reject) => {
+    let started = false;
+    const start = () => { if (started) return; started = true; attempt(models[1]).then(resolve, reject); };
+    const timer = models[1] ? setTimeout(start, o.patience ?? 5000) : undefined;
+    first.then(() => clearTimeout(timer), (e) => { clearTimeout(timer); if (!models[1] || e.final) { if (!started) reject(e); } else start(); });
+  });
+  try { return await Promise.any([first, second]); }
+  catch (e) { return ((e as AggregateError).errors.at(-1) as Failed).response; }
+  finally { over.abort(); }
 }

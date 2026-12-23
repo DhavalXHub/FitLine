@@ -11,6 +11,8 @@ const data = { profile: s.profile, plan: s.profile.plan, logs: [...s.logs].rever
 it("gives the model the user's real numbers", () => {
   const c = buildContext(data, now);
   expect(c).toContain("Wednesday 2026-12-23");
+  expect(c).toContain("Planned for today: rest day");
+  expect(c).toMatch(/Planned for tomorrow, Thursday: .+, a training day/);
   expect(c).toContain(`${data.logs.length} workouts`);
   expect(c.length).toBeLessThan(20_000);
   expect(missedDays(data.plan, data.logs, now)).toEqual(["mon"]);

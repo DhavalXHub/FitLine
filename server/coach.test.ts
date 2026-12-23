@@ -51,3 +51,22 @@ describe("coach API", () => {
   });
   it("says when no key is set", async () => expect((await handleCoach(req(), {}, { verify })).status).toBe(503));
 });
+
+describe("a slow main model", () => {
+  it("is overtaken by the lighter one", async () => {
+    const fetcher = vi.fn((url: string) => (url.includes("lite") ? ok()() : new Promise<Response>(() => {})));
+    expect((await handleCoach(req(), env, { verify, fetcher: fetcher as any, patience: 10 })).status).toBe(200);
+  });
+  it("does not start the second model when the first answers in time", async () => {
+    const fetcher = ok();
+    await handleCoach(req(), env, { verify, fetcher: fetcher as any, patience: 20 });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("does not retry a request the service calls invalid", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fetcher = vi.fn(async () => new Response("bad", { status: 400 }));
+    expect((await handleCoach(req(), env, { verify, fetcher: fetcher as any })).status).toBe(502);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});

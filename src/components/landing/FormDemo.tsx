@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, ScanLine, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import Guide from "@/components/Guide";
 import type { Joint } from "@/lib/figure";
 import { SQUATS } from "@/lib/moves";
@@ -30,6 +31,7 @@ export default function FormDemo() {
             {CASES.map((x, i) => <button key={x.key} type="button" aria-pressed={i === at} className="pick !min-h-[56px] justify-between !py-2 font-medium" onClick={() => setAt(i)}>{x.tab}</button>)}
           </div>
           <p className="mt-5 min-h-[3.2em]">{c.why}</p>
+          <Link className="btn btn-gold btn-big mt-5" to="/try"><ScanLine aria-hidden />Try it with your camera</Link>
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { exerciseName } from "@/lib/exercises";
 import { MOVES } from "@/lib/moves";
+import { DRILLS } from "@/lib/warmup";
 import type { Joint, Stage } from "@/lib/figure";
 import type { Move } from "@/lib/rig";
 
@@ -15,7 +16,7 @@ export default function Guide({ id, marks, wrong, move, className = "", controls
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const live = useRef({ playing, wrong, move, onRound });
   live.current = { playing, wrong, move, onRound };
-  const info = MOVES[id];
+  const info = MOVES[id] ?? DRILLS[id];
 
   useEffect(() => {
     let stop = false, frame = 0, seen = true, clock = 0, last = 0, round = 0;
@@ -48,7 +49,7 @@ export default function Guide({ id, marks, wrong, move, className = "", controls
   return (
     <div className={`relative overflow-hidden ${className}`}>
       {/* A canvas keeps its WebGL context for life, so each exercise gets a new one. */}
-      <canvas key={`${id}${marks}`} ref={canvas} role="img" aria-label={`Animated guide: ${exerciseName(id)}`} className={`absolute inset-0 h-full w-full cursor-grab touch-pan-y active:cursor-grabbing ${state === "ready" ? "opacity-100" : "opacity-0"}`}
+      <canvas key={`${id}${marks}`} ref={canvas} role="img" aria-label={`Animated guide: ${DRILLS[id]?.name ?? exerciseName(id)}`} className={`absolute inset-0 h-full w-full cursor-grab touch-pan-y active:cursor-grabbing ${state === "ready" ? "opacity-100" : "opacity-0"}`}
         onPointerDown={(e) => { drag.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); }}
         onPointerMove={(e) => { if (drag.current === null) return; stage.current?.turn((drag.current - e.clientX) * 0.5); drag.current = e.clientX; if (!playing) stage.current?.draw(info.time * 0.36, wrong); }}
         onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} />

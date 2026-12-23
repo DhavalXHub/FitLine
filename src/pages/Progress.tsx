@@ -111,7 +111,7 @@ export default function Progress() {
       <div>
         <h1>Your progress</h1>
         <dl className="stats mt-10 grid grid-cols-2 lg:grid-cols-4">
-          {[["Total weight lifted", `${num(all.volume)} kg`], ["Workouts done", num(all.workouts)], ["Hours of exercise", (all.minutes / 60).toFixed(1)], ["Calories burned", num(all.calories)]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          {[["Total weight lifted", `${num(all.volume)} kg`], ["Workouts done", num(all.workouts)], ["Time exercising", duration(all.minutes)], ["Calories burned", num(all.calories)]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
       </div>
       <FormHistory logs={logs} />

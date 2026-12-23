@@ -10,17 +10,17 @@ export type Prop =
   | { k: "feet-plate" } | { k: "seat" };
 export interface MoveInfo extends Move { muscles: Muscle[]; also?: Muscle[]; props?: Prop[]; /** Degrees the camera moves round from a side view. */ view: number }
 
-const to = (x: number, y: number, z: number, px: number, py: number, pz = 0): Limb => ({ to: [x, y, z], pole: [px, py, pz] });
-const way = (a: V3, b: V3 = a): Limb => ({ a, b });
+export const to = (x: number, y: number, z: number, px: number, py: number, pz = 0): Limb => ({ to: [x, y, z], pole: [px, py, pz] });
+export const way = (a: V3, b: V3 = a): Limb => ({ a, b });
 const HANG = way([0.02, -1, 0.1], [0.12, -1, 0.04]);
-const stand = (z = 0.12, y = 0.08): Limb => to(0, y, z, 1, 0, 0.1);
+export const stand = (z = 0.12, y = 0.08): Limb => to(0, y, z, 1, 0, 0.1);
 const TIPTOE: V3 = [0.25, -1, 0];
 /** A straight body from the ankles to the shoulders, as in a push-up. */
 const line = (ax: number, ay: number, sy: number, arm: Limb, more: Partial<Pose> = {}): Pose => {
   const rise = Math.asin((sy - ay) / 1.355), c = Math.cos(rise), s = Math.sin(rise);
   return { p: [ax + 0.855 * c, ay + 0.855 * s, 0], t: 90 - (rise * 180) / Math.PI, hd: -12, arm, leg: to(ax, ay, 0.08, 0.1, -1), foot: TIPTOE, ...more };
 };
-const up: Pose = { p: [0, 0.93, 0], t: 0, arm: HANG, leg: stand() };
+export const up: Pose = { p: [0, 0.93, 0], t: 0, arm: HANG, leg: stand() };
 const box = (x: number, h: number, w: number, d: number, z = 0): Prop => ({ k: "box", at: [x, h / 2, z], size: [w, h, d] });
 const lying = (arm: Limb, leg: Limb, more: Partial<Pose> = {}): Pose => ({ p: [0, 0.13, 0], t: -90, arm, leg, foot: [0.3, 1, 0], ...more });
 const flatFeet: Partial<Pose> = { foot: [1, -0.12, 0] };

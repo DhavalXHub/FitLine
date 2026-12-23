@@ -9,6 +9,7 @@ import { exerciseName } from "@/lib/exercises";
 import { amount, duration, num } from "@/lib/format";
 import { DAY_NAME, DAYS, dayOf, estimateMinutes, planDays } from "@/lib/plan";
 import { isDone, missedDays, suggestTarget, weeklySeries, weekStreak } from "@/lib/progress";
+import { openSessions } from "@/lib/saved";
 import { useStore } from "@/lib/store";
 
 export default function Today() {
@@ -22,6 +23,8 @@ export default function Today() {
   const next = [...DAYS, ...DAYS].slice(DAYS.indexOf(today) + 1).find((d) => plan[d]);
   const name = !demo && profile.displayName?.split(" ")[0];
   const catchUp = !done && missed.length > 0 && missed[0];
+  const [unfinished] = useState(openSessions);
+  const resume = unfinished.find((s) => s.day === today), other = unfinished.find((s) => s.day !== today);
   const lead = session ?? (next ? plan[next] : null);
 
   return (
@@ -34,7 +37,7 @@ export default function Today() {
               <h1>{session ? session.title : "Rest day"}</h1>
               <p className="quiet mt-4 text-lg">{session ? `${done ? "Finished today. " : ""}${estimateMinutes(session)} minutes, ${session.items.length} exercises` : next ? `Next is ${plan[next]!.title} on ${DAY_NAME[next]}.` : "Your plan is empty. Add your first workout."}</p>
               <div className="mt-8 flex flex-wrap gap-3">
-                {session ? <Link className="btn btn-big btn-main" to={`/workout-session?day=${today}`}>{done ? "Do it again" : "Start workout"}{done ? <Check aria-hidden /> : <ArrowRight aria-hidden />}</Link>
+                {session ? <Link className="btn btn-big btn-main" to={`/workout-session?day=${today}`}>{resume ? "Continue workout" : done ? "Do it again" : "Start workout"}{done && !resume ? <Check aria-hidden /> : <ArrowRight aria-hidden />}</Link>
                   : <Link className="btn btn-big btn-main" to={`/week?day=${today}`}>{next ? "Add a workout today" : "Make my plan"}</Link>}
                 {session && <Link className="btn btn-big" to={`/week?day=${today}`}>Edit</Link>}
               </div>
@@ -42,7 +45,13 @@ export default function Today() {
           </div>
           {lead && <Guide id={lead.items[0].ex} className="min-h-[340px] bg-paper" />}
         </section>
-        {catchUp && (
+        {other && (
+          <div className="notice mt-3 flex flex-wrap items-center justify-between gap-4">
+            <p>You started {other.plan.title} and did {other.sets.length} of {other.plan.items.reduce((t, i) => t + i.sets, 0)} sets.</p>
+            <Link className="btn" to={`/workout-session?day=${other.day}`}>Continue it</Link>
+          </div>
+        )}
+        {catchUp && catchUp !== other?.day && (
           <div className="notice mt-3 flex flex-wrap items-center justify-between gap-4">
             <p>You missed {plan[catchUp]!.title} on {DAY_NAME[catchUp]}. You can still do it.</p>
             <Link className="btn" to={`/workout-session?day=${catchUp}`}>Catch up now</Link>
@@ -60,8 +69,8 @@ export default function Today() {
           ["Workouts this week", target ? `${week.workouts} of ${target}` : `${week.workouts}`, `${prev.workouts} last week`],
           ["Calories burned", num(week.calories), `${num(prev.calories)} last week`],
           ["Time exercising", duration(week.minutes), `${duration(prev.minutes)} last week`],
-          ["Streak", `${streak} ${streak === 1 ? "week" : "weeks"}`, "of finishing your plan"],
-        ] as const).map(([k, v, sub]) => <div key={k}><dt>{k}, {sub}</dt><dd>{v}</dd></div>)}
+          ["Streak", `${streak} ${streak === 1 ? "week" : "weeks"}`, "finishing every workout"],
+        ] as const).map(([k, v, sub]) => <div key={k}><dt>{k}<span className="small block">{sub}</span></dt><dd>{v}</dd></div>)}
       </dl>
 
       {session && (

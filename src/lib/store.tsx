@@ -8,6 +8,7 @@ import type { Equipment } from "./exercises";
 import { cleanPlan, dateKey, type Goal, type Length, type Level, type Plan } from "./plan";
 import { noPending, isEmpty, readPending, settleProfile, withPending, writePending, type Pending } from "./pending";
 import { normalizeLog, storedSet, type Log } from "./progress";
+import { clearAllSaved } from "./saved";
 
 export interface SavedPlan { id: string; name: string; plan: Plan }
 export interface Profile {
@@ -201,7 +202,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       startDemo: () => setDemoData(demoState()),
       startGuest: () => setDemoData((d) => (d?.sample === false ? d : { sample: false, profile: {}, logs: [] })),
       logout: async () => {
-        localStorage.removeItem("fitline:session");
+        clearAllSaved();
         if (user) await signOut(auth);
         else { localStorage.removeItem(DEMO); setDemoData(null); }
       },

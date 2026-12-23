@@ -14,6 +14,7 @@ const Exercises = lazy(() => import("./pages/Exercises"));
 const NewPlan = lazy(() => import("./pages/NewPlan"));
 const Progress = lazy(() => import("./pages/Progress"));
 const Coach = lazy(() => import("./pages/Coach"));
+const TryForm = lazy(() => import("./pages/TryForm"));
 const Profile = lazy(() => import("./pages/Profile"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -48,9 +49,16 @@ const SignedOut = ({ children }: { children: ReactNode }) => {
   if (!ready) return <Loading />;
   return user ? <Navigate to="/dashboard" replace /> : children;
 };
-const ScrollTop = () => {
+const TITLES: Record<string, string> = {
+  "/": "FitLine: a trainer that watches your form", "/auth": "Your account", "/try": "Try the form check", "/setup": "Make your plan", "/workout-session": "Workout", "/dashboard": "Today", "/week": "My plan",
+  "/exercises": "Exercises", "/new-plan": "New plan", "/progress": "Progress", "/coach": "Coach", "/profile": "Profile",
+};
+const PageChange = () => {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.title = pathname === "/" ? TITLES["/"] : `${TITLES[pathname] ?? "Page not found"} | FitLine`;
+  }, [pathname]);
   return null;
 };
 
@@ -59,12 +67,13 @@ export default function App() {
     <Boundary>
       <StoreProvider>
         <BrowserRouter>
-          <ScrollTop />
-          <Toaster position="top-center" theme="dark" />
+          <PageChange />
+          <Toaster position="top-center" theme="dark" offset={76} />
           <Suspense fallback={<Loading />}>
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/auth" element={<SignedOut><Auth /></SignedOut>} />
+              <Route path="/try" element={<TryForm />} />
               <Route element={<Private />}>
                 <Route path="/setup" element={<Setup />} />
                 <Route path="/workout-session" element={<Session />} />

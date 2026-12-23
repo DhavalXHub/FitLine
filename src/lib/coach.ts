@@ -17,8 +17,11 @@ const describeLog = (l: Log) => `${l.dateKey} ${l.title}, ${l.minutes} min, ${l.
 
 export const buildContext = ({ profile: p, plan, logs }: CoachData, now = new Date()) => {
   const all = totals(logs), week = weeklySeries(logs, 4, now), today = dayOf(now);
+  const tomorrow = dayOf(addDays(now, 1)), planned = (d: Day) => (plan[d] ? `${plan[d]!.title}, a training day` : "rest day");
   return [
     `Today: ${DAY_NAME[today]} ${dateKey(now)}`,
+    `Planned for today: ${planned(today)}${plan[today] ? (isDone(plan, logs, today, now) ? ". Already done this week" : ". Not done yet") : ""}`,
+    `Planned for tomorrow, ${DAY_NAME[tomorrow]}: ${planned(tomorrow)}`,
     `Profile: ${JSON.stringify({ name: p.displayName, age: p.age, gender: p.gender, height_cm: p.height, weight_kg: p.weight, goal: p.fitnessGoal, level: p.experienceLevel, equipment: p.equipment })}`,
     `BMI ${bmi(p.weight, p.height)?.toFixed(1) ?? "unknown"}, estimated daily energy need ${dailyNeeds(p, planDays(plan).length) ?? "unknown"} kcal`,
     `Body weight history: ${p.weights?.slice(-12).map((w) => `${w.d} ${w.kg}kg`).join(", ") || "none"}`,

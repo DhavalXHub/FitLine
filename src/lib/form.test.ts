@@ -74,6 +74,16 @@ describe("form checking", () => {
     [0, 0.5, 0.4, 0.5, 0.4, 0].forEach((u, i) => { for (let k = 0; k < 8; k++) c.push(film(poseAt(m, u * m.time), "side"), 1, 1000 + (i * 8 + k) * 40); });
     expect(c.form).toMatchObject({ good: 1, total: 1 });
   });
+  it("does not take a misread, folded-up leg for a deep squat", () => {
+    const c = new FormChecker(CHECKS.squat), m = SQUATS.shallow, fps = 24;
+    for (let i = 0; i < m.time * 4 * fps + 4; i++) {
+      const p = film(poseAt(m, i / fps), "side"), phase = (i / fps) % m.time;
+      // For a third of a second in each rep the knee jumps up next to the hip.
+      if (phase > 0.3 && phase < 0.65) for (const s of [0, 1]) { const hip = p[MARK.hip[s]]; p[MARK.knee[s]] = { ...hip, x: hip.x + 0.02 }; p[MARK.ankle[s]] = { ...hip, y: hip.y + 0.04 }; }
+      c.push(p, 1, 1000 + (i * 1000) / fps);
+    }
+    expect(c.form.good).toBe(0); expect(c.form.total).toBeGreaterThanOrEqual(3);
+  });
   it("scores a set", () => { expect(score({ good: 9, total: 12 })).toBe(75); expect(score({ good: 0, total: 0 })).toBe(0); });
 });
 

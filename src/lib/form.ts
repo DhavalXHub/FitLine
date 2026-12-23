@@ -147,6 +147,8 @@ export class FormChecker {
   private last = 0;
   private side: 0 | 1 | null = null;
   private lost = 0;
+  /** Pictures in a row with an impossible leg. */
+  private folded = 0;
   /** When the current rep began. */
   private since = 0;
   private held = { good: 0, total: 0 };
@@ -158,6 +160,8 @@ export class FormChecker {
     this.last = now;
     const c = this.check, side = points && this.track(points);
     if (side == null) { this.broken = {}; return { visible: false, issues: [] }; }
+    if (c.view === "side" && c.needs.includes("ankle") && foldedLeg(points!, aspect, side)) return { visible: ++this.folded < 15, issues: [] };
+    this.folded = 0;
     this.recent = [...this.recent.slice(-4), measure(points!, aspect, side)];
     const f = Object.fromEntries(Object.keys(this.recent[0]).map((k) => [k, middle(this.recent.map((x) => x[k as keyof Frame]))])) as unknown as Frame;
     const depth = c.rep ? (f[c.rep.of] - c.rep.from) / (c.rep.to - c.rep.from) : 1;
@@ -204,6 +208,11 @@ export class FormChecker {
   }
 }
 
+/** The tracker sometimes folds a standing leg up for a few pictures, which looks like a deep bend. From the side, a real thigh or shin is never that short. */
+const foldedLeg = (p: Point[], aspect: number, s: 0 | 1) => {
+  const long = (a: Mark, b: Mark) => { const x = p[MARK[a][s]], y = p[MARK[b][s]]; return Math.hypot((x.x - y.x) * aspect, x.y - y.y); };
+  return Math.min(long("hip", "knee"), long("knee", "ankle")) < 0.42 * long("shoulder", "hip");
+};
 const sideSeen = (p: Point[], c: Check, s: 0 | 1) => c.needs.every((m) => seen(p[MARK[m][s]]) && (!c.both || seen(p[MARK[m][1 - s]])));
 /** The side nearest the camera, because the far one is partly hidden and guessed. */
 export const pickSide = (p: Point[], c: Check): 0 | 1 | null => {

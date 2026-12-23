@@ -2,34 +2,37 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, Repeat2, ScanLine, Volume2, VolumeX, X } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Guide from "@/components/Guide";
+import Routine from "@/components/Routine";
 import Video from "@/components/Video";
 import { getExercise } from "@/lib/exercises";
 import { CHECKS, score, type SetForm } from "@/lib/form";
 import { MOVES, swapsFor } from "@/lib/moves";
 import { amount, clock, duration, num } from "@/lib/format";
-import { cleanDay, defaultItem, DAYS, dateKey, dayOf, type Day, type PlanDay } from "@/lib/plan";
-import { activeMinutes, estimateCalories, mergeForm, suggestTarget, topFaults, volume, type LoggedSet, type Target } from "@/lib/progress";
+import { defaultItem, DAYS, dateKey, dayOf, estimateMinutes, type Day } from "@/lib/plan";
+import { activeMinutes, estimateCalories, mergeForm, suggestTarget, topFaults, volume, type LoggedSet } from "@/lib/progress";
+import { useAwake } from "@/lib/awake";
+import { clearSaved, readSaved, writeSaved, type Saved } from "@/lib/saved";
 import { useStore } from "@/lib/store";
+import { hush, setVoiceOn, speak, voiceOn } from "@/lib/voice";
+import { DRILLS, routine, routineMinutes } from "@/lib/warmup";
 
 const FormCamera = lazy(() => import("@/components/FormCamera"));
-const KEY = "fitline:session";
+/** What the page shows: the choice to warm up, the warm-up, the workout, or the cool-down after it. */
+type Phase = "ready" | "warm" | "work" | "cool";
 
-interface Saved { day: Day; date: string; plan: PlanDay; targets: Target[]; start: number; at: number; sets: LoggedSet[]; restUntil: number }
-const load = (day: Day): Saved | null => {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Saved | null;
-    return s && s.day === day && s.date === dateKey(new Date()) && cleanDay(s.plan) && Array.isArray(s.sets) && Array.isArray(s.targets) ? s : null;
-  } catch { return null; }
-};
-
-function Stepper({ label, value, step, min, onChange }: { label: string; value: number; step: number; min: number; onChange: (n: number) => void }) {
+function Stepper({ label, value, step, min, max, onChange }: { label: string; value: number; step: number; min: number; max: number; onChange: (n: number) => void }) {
+  // The text is kept apart from the number, so the box can be emptied and retyped.
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText((t) => (Number(t) === value && t !== "" ? t : value === 0 && t === "" ? t : String(value))), [value]);
+  const put = (n: number) => { const v = Math.min(max, Math.max(min, n)); setText(String(v)); onChange(v); };
   return (
     <div className="grid gap-2">
       <span className="font-semibold" aria-hidden>{label}</span>
       <div className="grid grid-cols-[56px_minmax(0,1fr)_56px] items-center rounded-[var(--r)] border bg-paper" style={{ borderColor: "var(--line-strong)" }}>
-        <button className="btn btn-icon !h-16 !w-14" aria-label={`Less: ${label}`} onClick={() => onChange(Math.max(min, value - step))}><Minus /></button>
-        <input className="figure w-full min-w-0 bg-transparent py-3 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" aria-label={label} type="number" inputMode="decimal" min={min} step="any" value={value} onChange={(e) => onChange(Math.max(min, Math.min(14400, Number(e.target.value))))} />
-        <button className="btn btn-icon !h-16 !w-14" aria-label={`More: ${label}`} onClick={() => onChange(value + step)}><Plus /></button>
+        <button className="btn btn-icon !h-16 !w-14" aria-label={`Less: ${label}`} onClick={() => put(value - step)}><Minus /></button>
+        <input className="figure w-full min-w-0 bg-transparent py-3 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" aria-label={label} type="number" inputMode="decimal" min={min} max={max} step="any" value={text} onFocus={(e) => e.target.select()} onBlur={() => put(value)}
+          onChange={(e) => { const n = Number(e.target.value); setText(e.target.value); onChange(Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min); }} />
+        <button className="btn btn-icon !h-16 !w-14" aria-label={`More: ${label}`} onClick={() => put(value + step)}><Plus /></button>
       </div>
     </div>
   );
@@ -42,15 +45,17 @@ export default function Session() {
   const asked = params.get("day") as Day;
   const day: Day = DAYS.includes(asked) ? asked : dayOf(new Date());
 
+  const [earlier] = useState(() => readSaved(day));
   const [s, setS] = useState<Saved | null>(() => {
-    const old = load(day);
-    if (old) return old;
+    if (earlier) return earlier;
     const p = plan[day];
     // Targets are fixed when the session starts, so logging a set cannot move them mid-workout.
     return p && { day, date: dateKey(new Date()), plan: p, targets: p.items.map((i) => suggestTarget(i, logs)), start: Date.now(), at: 0, sets: [], restUntil: 0 };
   });
   const [now, setNow] = useState(Date.now());
-  const [voice, setVoice] = useState(() => localStorage.getItem("fitline:voice") !== "off");
+  const [voice, setVoice] = useState(voiceOn);
+  const [phase, setPhase] = useState<Phase>(earlier?.sets.length ? "work" : "ready");
+  useAwake();
   const [camera, setCamera] = useState(false);
   const [view, setView] = useState<"guide" | "video">("guide");
   const swap = useRef<HTMLDialogElement>(null);
@@ -68,12 +73,10 @@ export default function Session() {
   const holding = holdUntil > now;
 
   const say = (text: string) => {
-    if (!voice || !("speechSynthesis" in window)) return;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    if (voice) speak(text);
   };
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => { clearInterval(t); window.speechSynthesis?.cancel(); }; }, []);
-  useEffect(() => { if (s && !saved && s.sets.length) localStorage.setItem(KEY, JSON.stringify(s)); }, [s, saved]);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 250); return () => { clearInterval(t); hush(); }; }, []);
+  useEffect(() => { if (s && !saved && s.sets.length) writeSaved(s); else if (s && !saved) clearSaved(s.day); }, [s, saved]);
   useEffect(() => {
     if (!s || !item) return;
     const last = s.sets.filter((x) => x.ex === item.ex).at(-1);
@@ -84,7 +87,7 @@ export default function Session() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s?.at, item?.ex]);
   useEffect(() => {
-    if (!s || !ex || saved) return;
+    if (!s || !ex || saved || phase !== "work") return;
     const key = resting ? "" : `${s.at}-${s.sets.length}`;
     if (key && spoken.current !== key) {
       spoken.current = key;
@@ -94,6 +97,9 @@ export default function Session() {
   useEffect(() => {
     if (holdUntil && !holding) { setHoldUntil(0); logSet(reps); }
   });
+
+  // On a phone the button that moves on is far down the page.
+  useEffect(() => { window.scrollTo(0, 0); }, [phase, saved]);
 
   if (!s) return (
     <main className="wrap grid justify-items-start gap-5 py-20"><h1>No workout here</h1><p>That day has no exercises yet.</p><Link className="btn btn-main" to={`/week?day=${day}`}>Plan this day</Link></main>
@@ -128,10 +134,38 @@ export default function Session() {
     const minutes = activeMinutes(s!.start, sets.map((x) => x.at ?? Date.now()));
     const calories = estimateCalories(minutes, profile.weight, sets, s!.plan.focus);
     addLog({ dateKey: s!.date, title: s!.plan.title, focus: s!.plan.focus, planDay: s!.day, minutes, calories, sets });
-    localStorage.removeItem(KEY);
+    clearSaved(s!.day);
+    setCamera(false);
     say("Session saved.");
     setSaved({ minutes, calories, sets });
   }
+
+  const steps = routine(phase === "cool" ? "cool" : "warm", s.plan.focus);
+  const begin = (p: Phase) => { setS({ ...s, start: Date.now() }); setPhase(p); };
+  const voiceButton = <button className="btn btn-icon" aria-label={voice ? "Turn voice off" : "Turn voice on"} onClick={() => { setVoiceOn(!voice); setVoice(!voice); }}>{voice ? <Volume2 /> : <VolumeX />}</button>;
+  if (phase === "cool" || (phase === "warm" && !saved)) return (
+    <div className="min-h-screen">
+      <header className="wrap wide flex items-center justify-between gap-3 border-b border-line py-3"><p>{s.plan.title}</p>{voiceButton}</header>
+      <Routine key={phase} title={phase === "cool" ? "Cool-down" : "Warm-up"} steps={steps} say={say} doneLabel={phase === "cool" ? "Finish" : "Start workout"} onDone={() => { hush(); setPhase(phase === "cool" ? "ready" : "work"); }} />
+    </div>
+  );
+  if (phase === "ready" && !saved) return (
+    <div className="min-h-screen">
+      <header className="wrap wide flex items-center justify-between gap-3 border-b border-line py-3"><button className="btn btn-icon" aria-label="Leave session" onClick={() => go("/dashboard")}><X /></button>{voiceButton}</header>
+      <main className="wrap wide grid gap-10 py-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-14 lg:py-12">
+        <Guide id={steps[0]} className="h-[36vh] min-h-[260px] rounded-[var(--r)] bg-paper lg:h-[min(62vh,600px)]" />
+        <div className="grid content-start gap-7">
+          <div><h1>{s.plan.title}</h1><p className="quiet mt-3 text-lg">About {estimateMinutes(s.plan)} minutes, {s.plan.items.length} {s.plan.items.length === 1 ? "exercise" : "exercises"}</p></div>
+          <div>
+            <h2>Warm up first?</h2>
+            <p className="quiet mt-2">{routineMinutes(steps)} minutes to get your joints moving, so the first set feels easier.</p>
+            <ul className="rows mt-4">{steps.map((d) => <li key={d} className="flex justify-between gap-4 py-2.5"><span>{DRILLS[d].name}</span><span className="quiet">{DRILLS[d].seconds} sec</span></li>)}</ul>
+          </div>
+          <div className="flex flex-wrap gap-3"><button className="btn btn-main btn-big" onClick={() => begin("warm")}>Start warm-up</button><button className="btn btn-big" onClick={() => begin("work")}>Skip to workout</button></div>
+        </div>
+      </main>
+    </div>
+  );
 
   if (saved) {
     const all = mergeForm(saved.sets);
@@ -152,7 +186,11 @@ export default function Session() {
           </section>
         )}
         {!profile.weight && <p className="notice">Calories assume 70 kg. <Link className="link" to="/profile">Add your weight</Link> for a better estimate.</p>}
-        <div className="flex flex-wrap gap-3"><Link className="btn btn-main btn-big" to="/dashboard">Back to today</Link><Link className="btn btn-big" to="/progress">See progress</Link></div>
+        <section className="notice flex flex-wrap items-center justify-between gap-4">
+          <div><h2 className="!text-xl">Cool down</h2><p className="quiet mt-1">{routine("cool", s.plan.focus).map((d) => DRILLS[d].name).join(", ")}</p></div>
+          <button className="btn" onClick={() => setPhase("cool")}>Start, {routineMinutes(routine("cool", s.plan.focus))} minutes</button>
+        </section>
+        <div className="flex flex-wrap gap-3"><Link replace className="btn btn-main btn-big" to="/dashboard">Back to today</Link><Link replace className="btn btn-big" to="/progress">See progress</Link></div>
       </main>
     );
   }
@@ -170,7 +208,7 @@ export default function Session() {
       <header className="wrap wide flex items-center justify-between gap-3 py-3">
         <button className="btn btn-icon" aria-label="Leave session" onClick={() => (s.sets.length ? setLeaving(true) : go("/dashboard"))}><X /></button>
         <p>{s.plan.title}, {s.sets.length} of {total} sets</p>
-        <button className="btn btn-icon" aria-label={voice ? "Turn voice off" : "Turn voice on"} onClick={() => { if (voice) window.speechSynthesis?.cancel(); localStorage.setItem("fitline:voice", voice ? "off" : "on"); setVoice(!voice); }}>{voice ? <Volume2 /> : <VolumeX />}</button>
+        {voiceButton}
       </header>
       <progress className="bar" aria-label="Session progress" value={s.sets.length} max={total} />
 
@@ -182,7 +220,7 @@ export default function Session() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="seg" role="group" aria-label="Show">{(["guide", "video"] as const).map((x) => <button key={x} aria-pressed={view === x} onClick={() => setView(x)}>{x === "guide" ? "3D guide" : "Video"}</button>)}</div>
-            <button className={`btn ${camera ? "" : "btn-gold"}`} onClick={() => setCamera(!camera)}><ScanLine aria-hidden />{camera ? "Turn camera off" : "Check my form"}</button>
+            {(camera || check) && <button className={`btn ${camera ? "" : "btn-gold"}`} onClick={() => setCamera(!camera)}><ScanLine aria-hidden />{camera ? "Turn camera off" : "Check my form"}</button>}
             <button className="btn" onClick={() => swap.current?.showModal()}><Repeat2 aria-hidden />Swap exercise</button>
           </div>
           <p className="quiet small max-w-[70ch]">{check ? `The camera checks: ${check.looks.join(", ").toLowerCase()}. ${check.setup} ` : "The camera cannot judge this exercise yet. "}{check && "Video stays on this device. It is a guide, not a replacement for a trainer."}</p>
@@ -195,7 +233,7 @@ export default function Session() {
               <div className="flex flex-wrap gap-3">
                 <button className="btn btn-main" onClick={() => { setLeaving(false); finish(); }}>Save and finish</button>
                 <button className="btn" onClick={() => go("/dashboard")}>Leave, continue later today</button>
-                <button className="btn" onClick={() => { localStorage.removeItem(KEY); go("/dashboard"); }}>Discard</button>
+                <button className="btn" onClick={() => { clearSaved(s.day); go("/dashboard"); }}>Discard</button>
                 <button className="btn" onClick={() => setLeaving(false)}>Keep going</button>
               </div>
             </div>
@@ -230,8 +268,8 @@ export default function Session() {
                 <>
                   {camera && check && <p className="notice">Hands-free: the set ends by itself when you reach {amount(ex!.id, target.reps)} in good form, or when you stop.</p>}
                   <div className="grid gap-4">
-                    {ex!.weighted && <Stepper label="Weight in kg" value={kg} step={ex!.equipment === "dumbbell" ? 1 : 2.5} min={0} onChange={setKg} />}
-                    <Stepper label={timed ? "Seconds" : "How many did you do?"} value={reps} step={timed ? 5 : 1} min={0} onChange={setReps} />
+                    {ex!.weighted && <Stepper label="Weight in kg" value={kg} step={ex!.equipment === "dumbbell" ? 1 : 2.5} min={0} max={500} onChange={setKg} />}
+                    <Stepper label={timed ? "Seconds" : "How many did you do?"} value={reps} step={timed ? 5 : 1} min={0} max={timed ? 14400 : 200} onChange={setReps} />
                   </div>
                   <div className="flex flex-wrap gap-3">
                     {timed && <button className="btn btn-main btn-big" disabled={reps < 1} onClick={() => { setNow(Date.now()); setHoldUntil(Date.now() + reps * 1000); say("Go."); }}>Start timer</button>}
@@ -251,7 +289,7 @@ export default function Session() {
                   <li key={it.ex}>
                     <button className="flex min-h-[52px] w-full items-center justify-between gap-4 py-2 text-left hover:text-brand" aria-current={i === s.at ? "step" : undefined} onClick={() => setS({ ...s, at: i, restUntil: 0 })}>
                       <span className={i === s.at ? "font-semibold" : "quiet"}>{getExercise(it.ex)!.name}
-                        {did.length > 0 && <span className="quiet small block font-normal">{did.map((x) => `${x.reps}${x.kg ? ` × ${x.kg} kg` : ""}`).join(", ")}</span>}
+                        {did.length > 0 && <span className="quiet small block font-normal">{did.map((x) => `${getExercise(it.ex)!.mode === "time" ? amount(it.ex, x.reps) : x.reps}${x.kg ? ` × ${x.kg} kg` : ""}`).join(", ")}</span>}
                       </span>
                       <span className="shrink-0">{did.length} / {it.sets}</span>
                     </button>

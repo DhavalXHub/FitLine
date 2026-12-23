@@ -13,6 +13,9 @@ Plan your own training week once. FitLine runs each session, moves your targets 
 - **Real tracking.** Calories, time, weight lifted, streaks, personal bests, body weight and full history, all from what you logged.
 - **A coach that knows your data.** Ask anything about your training. It can change your plan or log a workout, and you approve each change.
 - **Live form check.** For 16 exercises the camera counts clean reps, calls out mistakes on screen and aloud, ends each set by itself and scores your form over time. Video never leaves the device.
+- **Try it first.** `/try` runs one set with the form check before anyone signs up. Nothing is stored.
+- **Warm-up and cool-down.** A two-minute guided routine before and after each workout, matched to the muscles it trains.
+- **On your phone.** Installs to the home screen, keeps the screen on during a workout, and opens without a connection.
 - **Demo mode.** Try everything with sample data and no account.
 
 ## Stack
