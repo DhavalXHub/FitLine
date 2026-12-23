@@ -10,10 +10,10 @@ export default defineConfig({
   workers: process.env.CI ? 2 : 4,
   retries: process.env.CI ? 1 : 0,
   timeout: 45_000,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  reporter: process.env.CI ? [["list"], ["github"], ["html", { open: "never" }]] : "list",
   use: { channel, trace: "retain-on-failure", launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--mute-audio"] } },
   projects: [
-    { name: "app", testIgnore: /account/, use: { baseURL: live ?? "http://localhost:4174" } },
+    { name: "app", testIgnore: /account|emulator/, use: { baseURL: live ?? "http://localhost:4174" } },
     ...(live ? [] : [{ name: "account", testMatch: /account/, use: { baseURL: "http://localhost:4175" } }]),
   ],
   webServer: live ? undefined : [

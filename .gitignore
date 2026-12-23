@@ -17,6 +17,8 @@ node_modules
 dist
 dist-ssr
 dist-e2e
+dist-emulator
+*-debug.log
 build
 *.local
 

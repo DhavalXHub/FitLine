@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 
 // Each value is read by its full name on purpose. Reading import.meta.env dynamically makes Vite
 // copy every VITE_ variable into the public bundle.
@@ -20,3 +20,8 @@ const app = initializeApp(firebaseReady ? config : { apiKey: "missing", projectI
 export const auth = getAuth(app);
 // The cache keeps the app usable offline and sends changes when the connection returns.
 export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+// Only in the build made by `npm run test:firebase`. Other builds leave this out.
+if (import.meta.env.MODE === "emulator") {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}

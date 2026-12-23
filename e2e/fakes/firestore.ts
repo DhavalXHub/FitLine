@@ -39,3 +39,4 @@ export const onSnapshot = (r: Ref, ...rest: any[]) => {
 export const initializeFirestore = () => ({ path: "" });
 export const persistentLocalCache = () => ({});
 export const persistentMultipleTabManager = () => ({});
+export const connectFirestoreEmulator = () => {};

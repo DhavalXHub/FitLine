@@ -45,9 +45,9 @@ export default defineConfig(({ mode }) => ({
     },
   },
   // Previews use the same security headers as the live site, so a rule that is too strict shows up here first.
-  preview: { headers: Object.fromEntries(hosting.headers[0].headers.map((h) => [h.key, h.value])) },
+  preview: { headers: Object.fromEntries(hosting.headers[0].headers.map((h) => [h.key, mode === "emulator" ? h.value.replace(/(script-src|connect-src|frame-src) /g, "$1 http://127.0.0.1:9099 http://127.0.0.1:8080 ") : h.value])) },
   build: {
-    outDir: mode === "e2e" ? "dist-e2e" : "dist",
+    outDir: ["e2e", "emulator"].includes(mode) ? `dist-${mode}` : "dist",
     rollupOptions: {
       output: {
         manualChunks: { ...(mode !== "e2e" && { firebase: ["firebase/app", "firebase/auth", "firebase/firestore"] }), react: ["react", "react-dom", "react-router-dom"] },

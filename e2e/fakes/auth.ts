@@ -26,3 +26,4 @@ export const deleteUser = async (u: User) => { save("fake:accounts", accounts().
 export class GoogleAuthProvider { setCustomParameters() {} }
 export class GithubAuthProvider {}
 export class OAuthProvider {}
+export const connectAuthEmulator = () => {};

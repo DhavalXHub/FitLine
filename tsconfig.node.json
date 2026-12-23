@@ -19,5 +19,5 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "server", "api"]
+  "include": ["vite.config.ts", "playwright.config.ts", "playwright.emulator.config.ts", "e2e", "rules", "server", "api"]
 }
