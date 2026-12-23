@@ -51,7 +51,6 @@ VITE_FIREBASE_PROJECT_ID=your-project-id
 VITE_FIREBASE_STORAGE_BUCKET=your-project-id.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=123456789012
 VITE_FIREBASE_APP_ID=1:123456789012:web:abcdefghijklmnop
-VITE_FIREBASE_MEASUREMENT_ID=G-XXXXXXXXXX
 ```
 
 **Important Notes:**
@@ -145,16 +144,12 @@ Here's what a correctly formatted `.env.local` file should look like:
 
 ```env
 # Firebase Configuration
-VITE_FIREBASE_API_KEY=AIzaSyC7xX9Y2Z3A4B5C6D7E8F9G0H1I2J3K4L5M6
+VITE_FIREBASE_API_KEY=your_api_key_here
 VITE_FIREBASE_AUTH_DOMAIN=FitLine-12345.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=FitLine-12345
 VITE_FIREBASE_STORAGE_BUCKET=FitLine-12345.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=123456789012
 VITE_FIREBASE_APP_ID=1:123456789012:web:abc123def456ghi789
-VITE_FIREBASE_MEASUREMENT_ID=G-XXXXXXXXXX
-
-# AI Endpoint (Optional)
-VITE_AI_ENDPOINT=
 ```
 
 **Remember**: Replace these example values with your actual Firebase configuration values!

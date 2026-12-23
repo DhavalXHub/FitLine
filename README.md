@@ -20,7 +20,7 @@ Plan your own training week once. FitLine runs each session, moves your targets 
 
 ## Stack
 
-React 18, TypeScript, Vite, Tailwind CSS, Firebase Auth, Cloud Firestore with offline cache, Vercel Functions, Gemini with tool calling, MediaPipe Pose, Three.js, Vitest, GitHub Actions.
+React 18, TypeScript, Vite, Tailwind CSS, Firebase Auth, Cloud Firestore with offline cache, Vercel Functions, Gemini with tool calling, MediaPipe Pose, Three.js, Vitest, Playwright, GitHub Actions.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PRD.md](docs/PRD.md).
 
@@ -38,16 +38,21 @@ Fill in `.env.local` first. [FIREBASE_SETUP.md](FIREBASE_SETUP.md) covers Fireba
 |---|---|
 | `npm run dev` | App and coach API, locally |
 | `npm test` | Unit and API tests |
+| `npm run test:e2e` | Whole journeys, accessibility and layout in the Chrome installed on your computer |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 | `npm run build` | Production build |
+
+The browser tests of signed-in pages use a stand-in for Firebase (`e2e/fakes`), so they never touch a real project. They do not test `firestore.rules`.
 
 ## Deploy
 
 1. **Vercel variables.** Under Settings, Environment Variables, add every variable from `.env.example`. All `VITE_FIREBASE_*` values must come from the same Firebase project. `GEMINI_API_KEY` is read only by the server, so do not give it a `VITE_` prefix.
 2. **Database rules.** In that same Firebase project, open Firestore Database, Rules, and publish the contents of `firestore.rules`. Without this, profiles cannot be saved.
 3. **Sign-in.** Under Authentication, enable Email/Password and Google, then add your Vercel domain under Settings, Authorized domains.
-4. **Release.** Open a pull request. Vercel builds a preview if the repository is connected. Merge to `main` to go live.
+4. **Release.** Open a pull request. Vercel builds a preview if the repository is connected. Merge to `main` to go live. If it is not connected, run `npx vercel login`, `npx vercel link` and `npx vercel --prod` in this folder.
+
+`vercel.json` sets a Content Security Policy. Add any new outside service there, or the browser blocks it. `npm run preview` uses the same rules.
 
 ## Limits
 

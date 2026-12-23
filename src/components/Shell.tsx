@@ -14,20 +14,20 @@ export default function Shell() {
   return (
     <div className="min-h-screen pb-28 md:pb-16">
       <a href="#main" className="btn btn-main sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50">Skip to content</a>
-      {local && (
-        <p className="small border-b border-line bg-paper px-4 py-2 text-center">
-          {demo ? "This is a demo with sample data. " : "Your plan is saved only in this browser. "}
-          <Link className="link" to="/auth?mode=signup">{demo ? "Create your own plan" : "Create an account to keep it"}</Link>
-          {demo && <>{" "}or <button className="link" onClick={async () => { await logout(); go("/"); }}>leave the demo</button></>}
-        </p>
-      )}
-      {unsynced && (
-        <p role="status" className="small border-b border-line bg-raised px-4 py-2 text-center">
-          Your changes are saved on this device, but not to your online account yet.{" "}
-          <button className="link" onClick={() => location.reload()}>Try again</button>
-        </p>
-      )}
       <header className="border-b border-line">
+        {local && (
+          <p className="small border-b border-line bg-paper px-4 py-2 text-center">
+            {demo ? "This is a demo with sample data. " : "Your plan is saved only in this browser. "}
+            <Link className="link" to="/auth?mode=signup">{demo ? "Create your own plan" : "Create an account to keep it"}</Link>
+            {demo && <>{" "}or <button className="link" onClick={async () => { await logout(); go("/"); }}>leave the demo</button></>}
+          </p>
+        )}
+        {unsynced && (
+          <p role="status" className="small border-b border-line bg-raised px-4 py-2 text-center">
+            Your changes are saved on this device, but not to your online account yet.{" "}
+            <button className="link" onClick={() => location.reload()}>Try again</button>
+          </p>
+        )}
         <div className="wrap flex items-center justify-between py-3">
           <Link to="/dashboard" aria-label="FitLine, today"><Logo /></Link>
           <nav aria-label="Main" className="tabs hidden gap-1 md:flex">{links.map(([to, label, Icon]) => <NavLink key={to} to={to}><Icon size={18} aria-hidden />{label}</NavLink>)}</nav>

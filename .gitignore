@@ -16,6 +16,7 @@ node_modules
 # Build outputs
 dist
 dist-ssr
+dist-e2e
 build
 *.local
 
@@ -55,6 +56,8 @@ __MACOSX
 # Testing
 coverage
 .nyc_output
+test-results
+playwright-report
 
 # Misc
 *.tsbuildinfo

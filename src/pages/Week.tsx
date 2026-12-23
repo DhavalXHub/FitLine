@@ -59,7 +59,10 @@ export default function Week() {
   };
   // On a phone the week is a tall list, so bring the chosen day's editor into view.
   const showEditor = () => { if (window.innerWidth < 1024) requestAnimationFrame(() => editor.current?.scrollIntoView()); };
-  useEffect(() => { if (params.has("add")) { picker.current?.showModal(); setParams({ day }, { replace: true }); } else if (params.has("day")) showEditor(); }, []);
+  useEffect(() => { if (params.has("add")) { picker.current?.showModal(); setParams({ day }, { replace: true }); } else if (params.has("day")) showEditor();
+    // Only when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const add = (id: string) => {
     const e = getExercise(id)!, item = defaultItem(e, goal);
     set(current ? { ...current, items: [...current.items, item] } : { title: FOCUS_LABEL[e.focus], focus: e.focus, items: [item] });

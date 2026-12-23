@@ -16,9 +16,21 @@ const Progress = lazy(() => import("./pages/Progress"));
 const Coach = lazy(() => import("./pages/Coach"));
 const TryForm = lazy(() => import("./pages/TryForm"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Privacy = lazy(() => import("./pages/Privacy"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const Loading = () => <p className="wrap quiet py-16" role="status">Loading</p>;
+const Waiting = () => {
+  const { late, logout } = useStore();
+  if (!late) return <Loading />;
+  return (
+    <main className="wrap grid justify-items-start gap-4 py-16">
+      <h1>We cannot reach your account</h1>
+      <p className="max-w-[56ch]" role="status">Check your connection. Your plan and history are safe online and appear here as soon as they load.</p>
+      <div className="flex flex-wrap gap-3"><button className="btn btn-main" onClick={() => location.reload()}>Try again</button><button className="btn" onClick={logout}>Sign out</button></div>
+    </main>
+  );
+};
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -39,19 +51,19 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 const Private = () => {
   const { ready, signedIn, hasPlan } = useStore();
   const { pathname } = useLocation();
-  if (!ready) return <Loading />;
+  if (!ready) return <Waiting />;
   if (!signedIn) return <Navigate to="/auth" replace />;
   if (!hasPlan && pathname === "/dashboard") return <Navigate to="/setup" replace />;
   return <Outlet />;
 };
 const SignedOut = ({ children }: { children: ReactNode }) => {
   const { ready, user } = useStore();
-  if (!ready) return <Loading />;
+  if (!ready) return <Waiting />;
   return user ? <Navigate to="/dashboard" replace /> : children;
 };
 const TITLES: Record<string, string> = {
   "/": "FitLine: a trainer that watches your form", "/auth": "Your account", "/try": "Try the form check", "/setup": "Make your plan", "/workout-session": "Workout", "/dashboard": "Today", "/week": "My plan",
-  "/exercises": "Exercises", "/new-plan": "New plan", "/progress": "Progress", "/coach": "Coach", "/profile": "Profile",
+  "/exercises": "Exercises", "/new-plan": "New plan", "/progress": "Progress", "/coach": "Coach", "/profile": "Profile", "/privacy": "Privacy",
 };
 const PageChange = () => {
   const { pathname } = useLocation();
@@ -73,6 +85,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/auth" element={<SignedOut><Auth /></SignedOut>} />
+              <Route path="/privacy" element={<Privacy />} />
               <Route path="/try" element={<TryForm />} />
               <Route element={<Private />}>
                 <Route path="/setup" element={<Setup />} />

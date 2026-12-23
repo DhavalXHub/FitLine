@@ -107,6 +107,7 @@ export default function Auth() {
         <div className="mt-6 border-t border-line pt-5">
           <button className="link py-2" onClick={() => { startGuest(); go(hasPlan ? "/dashboard" : "/setup"); }}>Start without an account</button>
           <p className="quiet small">Your plan is kept in this browser. Sign up later and it moves with you.</p>
+          <p className="quiet small mt-3"><Link className="link" to="/privacy">How we use your data</Link></p>
         </div>
       </main>
     </div>

@@ -94,6 +94,7 @@ export default function Session() {
       say(`${ex.name}. Set ${Math.min(doneSets.length + 1, item!.sets)}. ${doneSets.length || camera ? "" : ex.cue}`);
     }
   });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on every tick of the clock, and stops itself
   useEffect(() => {
     if (holdUntil && !holding) { setHoldUntil(0); logSet(reps); }
   });

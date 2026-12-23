@@ -116,7 +116,7 @@ export default function Landing() {
           </div>
         </section>
       </main>
-      <footer className="border-t border-line"><div className="wrap wide flex flex-wrap items-center justify-between gap-4 py-8"><Logo /><p className="quiet small">Calories and form scores are estimates. FitLine is not medical advice.</p></div></footer>
+      <footer className="border-t border-line"><div className="wrap wide flex flex-wrap items-center justify-between gap-4 py-8"><Logo /><p className="quiet small">Calories and form scores are estimates. FitLine is not medical advice. <Link className="link" to="/privacy">Privacy</Link></p></div></footer>
     </div>
   );
 }

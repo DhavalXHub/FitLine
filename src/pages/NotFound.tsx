@@ -6,7 +6,7 @@ export default function NotFound() {
   const { signedIn } = useStore();
   return (
     <div className="wrap py-5">
-      <Link to="/" aria-label="FitLine home"><Logo /></Link>
+      <header><Link to="/" aria-label="FitLine home"><Logo /></Link></header>
       <main className="grid min-h-[70vh] content-center justify-items-start gap-5">
         <h1>This page does not exist</h1>
         <p className="quiet text-lg">The address may be old or mistyped. Nothing of yours is lost.</p>

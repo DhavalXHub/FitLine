@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { deleteUser, onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { toast } from "sonner";
 import { auth, db } from "./firebase";
@@ -35,6 +35,8 @@ export interface Profile {
 
 interface Store {
   ready: boolean;
+  /** Signed in, but the account has not loaded for a while, usually because there is no connection. */
+  late: boolean;
   user: User | null;
   /** No account: everything is kept in this browser. */
   local: boolean;
@@ -61,9 +63,12 @@ interface Store {
   startDemo: () => void;
   startGuest: () => void;
   logout: () => Promise<void>;
+  /** Erases everything stored for this account, then the account. */
+  deleteAccount: () => Promise<void>;
 }
 
 const Ctx = createContext<Store | null>(null);
+// eslint-disable-next-line react-refresh/only-export-components -- the hook belongs with its provider
 export const useStore = () => {
   const s = useContext(Ctx);
   if (!s) throw new Error("useStore must be used inside StoreProvider");
@@ -75,7 +80,11 @@ const DEMO = "fitline:demo";
 export const NAME_KEY = "fitline:name";
 interface Local { profile: Profile; logs: Log[]; sample?: boolean }
 const readDemo = (): Local | null => {
-  try { return JSON.parse(localStorage.getItem(DEMO) ?? "null"); } catch { return null; }
+  try {
+    const d = JSON.parse(localStorage.getItem(DEMO) ?? "null");
+    // Anything that is not a saved copy of ours, such as a half-written one, counts as nothing saved.
+    return d?.profile && typeof d.profile === "object" && Array.isArray(d.logs) ? d : null;
+  } catch { return null; }
 };
 export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -84,6 +93,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const [demoData, setDemoData] = useState(readDemo);
   const [pending, setPending] = useState<Pending>(noPending);
   const [unsynced, setUnsynced] = useState(false);
+  const [late, setLate] = useState(false);
   const warned = useRef(false);
 
   const refused = useCallback((e: any) => {
@@ -133,7 +143,11 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     };
     const waiting = readPending(user.uid);
     if (!isEmpty(waiting)) send(user, waiting);
-    const a = onSnapshot(ref, (s) => setRemote((r) => ({ ...r, profile: (s.data() as Profile) ?? {} })), fail);
+    // Offline, an account this device has never seen looks like an empty one. Treating it as new would let a fresh plan replace the real one.
+    const a = onSnapshot(ref, { includeMetadataChanges: true }, (s) => {
+      if (s.metadata.fromCache && !s.exists()) return;
+      setRemote((r) => ({ ...r, profile: (s.data() as Profile) ?? {} }));
+    }, fail);
     const b = onSnapshot(collection(ref, "completions"), (s) =>
       setRemote((r) => ({ ...r, logs: s.docs.map((d) => normalizeLog(d.id, d.data())) })), fail);
     return () => { a(); b(); };
@@ -149,6 +163,13 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     setDemoData(null);
     send(user, moved);
   }, [user, remote.profile, queue, send]);
+
+  const waiting = !!user && !remote.profile;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => setLate(true), 8000);
+    return () => { clearTimeout(t); setLate(false); };
+  }, [waiting]);
 
   useEffect(() => { if (demoData) localStorage.setItem(DEMO, JSON.stringify(demoData)); }, [demoData]);
 
@@ -186,7 +207,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     const today = dateKey(new Date());
     const activate = (list: SavedPlan[], p: SavedPlan, details: Partial<Profile> = {}) => saveProfile({ ...details, plans: list, planId: p.id, plan: p.plan, planSince: today });
     return {
-      user, local, demo, unsynced, signedIn: !!user || local,
+      user, local, demo, unsynced, late, signedIn: !!user || local,
       ready: authReady && (!user || (!!remote.profile && !!remote.logs && demoData?.sample !== false)),
       profile: { ...profile, displayName: profile.displayName ?? user?.displayName ?? null },
       plan: cleanPlan(profile.plan),
@@ -206,8 +227,20 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         if (user) await signOut(auth);
         else { localStorage.removeItem(DEMO); setDemoData(null); }
       },
+      deleteAccount: async () => {
+        if (!user) return;
+        if (!navigator.onLine) throw Object.assign(new Error("offline"), { code: "auth/network-request-failed" });
+        // Firebase only deletes an account soon after sign-in. Check first, so the data is not erased and the account left behind.
+        if (Date.now() - Date.parse(user.metadata.lastSignInTime ?? "") > 4 * 60_000) throw Object.assign(new Error("old sign-in"), { code: "auth/requires-recent-login" });
+        const ref = doc(db, "users", user.uid);
+        await Promise.all((remote.logs ?? []).map((l) => deleteDoc(doc(ref, "completions", l.id))));
+        await deleteDoc(ref);
+        writePending(user.uid, noPending());
+        clearAllSaved();
+        await deleteUser(user);
+      },
     };
-  }, [user, local, demo, unsynced, authReady, remote, demoData, source, saveProfile, addLog, removeLog]);
+  }, [user, local, demo, unsynced, late, authReady, remote, demoData, source, saveProfile, addLog, removeLog]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 };

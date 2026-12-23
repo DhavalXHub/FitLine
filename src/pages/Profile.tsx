@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Download } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -9,9 +10,24 @@ import { bmi, dailyNeeds } from "@/lib/progress";
 import { useStore } from "@/lib/store";
 
 export default function Profile() {
-  const { profile, plan, saveProfile, logout, user, demo } = useStore();
+  const { profile, plan, plans, logs, saveProfile, logout, deleteAccount, user, demo } = useStore();
+  const [busy, setBusy] = useState(false);
   const go = useNavigate(), install = useInstall();
   const days = planDays(plan), index = bmi(profile.weight, profile.height), needs = dailyNeeds(profile, days.length);
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ exported: new Date().toISOString(), profile: { ...profile, plan, plans }, workouts: logs }, null, 2)], { type: "application/json" }));
+    Object.assign(document.createElement("a"), { href: url, download: `fitline-${dateKey(new Date())}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const erase = async () => {
+    if (!confirm("Delete your account, plans and workout history? This cannot be undone.")) return;
+    setBusy(true);
+    try { await deleteAccount(); go("/"); toast.success("Your account and data are deleted"); }
+    catch (e: any) {
+      console.error(e);
+      toast.error(e?.code === "auth/requires-recent-login" ? "For your safety, sign out and sign in again, then delete your account within a few minutes." : e?.code === "auth/network-request-failed" ? "You appear to be offline. Nothing was deleted." : "Your account could not be deleted. Try again in a moment.");
+    } finally { setBusy(false); }
+  };
   // No calorie targets for under-18s, and never below a commonly used safe minimum.
   const goalKcal = needs && profile.age! >= 18 && Math.max(1500, { "lose-weight": needs - 400, "build-muscle": needs + 250, "stay-fit": needs, "improve-endurance": needs }[profile.fitnessGoal ?? "stay-fit"]);
   return (
@@ -52,6 +68,9 @@ export default function Profile() {
           <p className="[overflow-wrap:anywhere]">{user?.email ?? (demo ? "Demo with sample data" : "No account. Your plan is saved only in this browser.")}</p>
           {!user && <Link className="btn btn-main" to="/auth?mode=signup">Create an account</Link>}
           <button className="btn" onClick={async () => { if (!user && !demo && !confirm("Delete your plan and history from this browser? This cannot be undone.")) return; await logout(); go("/"); }}>{user ? "Sign out" : demo ? "Leave the demo" : "Delete my plan from this browser"}</button>
+          <button className="btn" onClick={download}>Download my data</button>
+          {user && <button className="btn text-danger" disabled={busy} onClick={erase}>{busy ? "Deleting" : "Delete my account"}</button>}
+          <Link className="link py-2" to="/privacy">How we use your data</Link>
         </section>
       </aside>
     </div>
