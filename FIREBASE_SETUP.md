@@ -19,7 +19,7 @@ If you're seeing the error: `Firebase: Error (auth/api-key-not-valid.-please-pas
 
 1. In your Firebase project dashboard, click the **Web icon** (`</>`) or "Add app" > Web
 2. Register your app:
-   - App nickname: `PureBuild` (or any name)
+   - App nickname: `FitLine` (or any name)
    - **Do NOT** check "Also set up Firebase Hosting"
    - Click "Register app"
 
@@ -67,7 +67,10 @@ VITE_FIREBASE_MEASUREMENT_ID=G-XXXXXXXXXX
 1. In Firebase Console, go to **Authentication** > **Sign-in method**
 2. Click on **Email/Password**
 3. Enable "Email/Password" and click **Save**
-4. (Optional) Enable **Google** sign-in if you want Google authentication
+4. Click **Google**, enable it, choose a support email and click **Save**
+5. (Optional) For **GitHub** or **Microsoft**, register an app with them, using the callback URL Firebase shows you. Paste its client ID and secret into Firebase
+6. List the ones you switched on in `.env.local`, for example `VITE_AUTH_PROVIDERS=google,github`, and restart the server
+7. Under **Authentication** > **Settings** > **Authorized domains**, add the domain of your live site. Without it, these buttons fail there
 
 #### Enable Firestore Database:
 
@@ -77,31 +80,15 @@ VITE_FIREBASE_MEASUREMENT_ID=G-XXXXXXXXXX
 4. Select a location for your database (choose the closest to your users)
 5. Click **Enable**
 
-### 6. Set Up Firestore Security Rules (Important!)
+### 6. Publish the Firestore Security Rules (Important!)
+
+Until you do this, Firestore refuses every save and the app keeps changes only on the device.
 
 1. Go to **Firestore Database** > **Rules**
-2. For development, you can use these test rules:
-
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Allow users to read/write their own data
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    
-    // Allow authenticated users to read public data
-    match /{document=**} {
-      allow read: if request.auth != null;
-    }
-  }
-}
-```
-
+2. Replace everything there with the contents of `firestore.rules` from this project
 3. Click **Publish**
 
-⚠️ **Warning**: These rules are for development only. For production, implement proper security rules based on your app's needs.
+These rules let each signed-in person read and write only their own data. Rules made with "test mode" stop working after 30 days, so replace those too.
 
 ### 7. Restart Your Development Server
 
@@ -159,9 +146,9 @@ Here's what a correctly formatted `.env.local` file should look like:
 ```env
 # Firebase Configuration
 VITE_FIREBASE_API_KEY=AIzaSyC7xX9Y2Z3A4B5C6D7E8F9G0H1I2J3K4L5M6
-VITE_FIREBASE_AUTH_DOMAIN=PureBuild-12345.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=PureBuild-12345
-VITE_FIREBASE_STORAGE_BUCKET=PureBuild-12345.appspot.com
+VITE_FIREBASE_AUTH_DOMAIN=FitLine-12345.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=FitLine-12345
+VITE_FIREBASE_STORAGE_BUCKET=FitLine-12345.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=123456789012
 VITE_FIREBASE_APP_ID=1:123456789012:web:abc123def456ghi789
 VITE_FIREBASE_MEASUREMENT_ID=G-XXXXXXXXXX

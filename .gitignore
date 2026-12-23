@@ -60,3 +60,6 @@ coverage
 *.tsbuildinfo
 .cache
 .eslintcache
+
+# Old copy of the app, kept only on the author's computer
+/FitLine-main

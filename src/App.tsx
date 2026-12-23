@@ -1,95 +1,89 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Toaster } from "sonner";
+import { StoreProvider, useStore } from "./lib/store";
+import Shell from "./components/Shell";
 import Landing from "./pages/Landing";
-import Setup from "./pages/Setup";
-import Dashboard from "./pages/Dashboard";
-import DailyWorkout from "./pages/DailyWorkout";
-import WorkoutSession from "./pages/WorkoutSession";
-import Profile from "./pages/Profile";
-import NotFound from "./pages/NotFound";
-import Auth from "./components/Auth";
-import { AICoach } from "./components/AICoach";
 
-const queryClient = new QueryClient();
+const Auth = lazy(() => import("./pages/Auth"));
+const Setup = lazy(() => import("./pages/Setup"));
+const Today = lazy(() => import("./pages/Today"));
+const Week = lazy(() => import("./pages/Week"));
+const Session = lazy(() => import("./pages/Session"));
+const Exercises = lazy(() => import("./pages/Exercises"));
+const NewPlan = lazy(() => import("./pages/NewPlan"));
+const Progress = lazy(() => import("./pages/Progress"));
+const Coach = lazy(() => import("./pages/Coach"));
+const Profile = lazy(() => import("./pages/Profile"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-// Protected Route Component
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, loading } = useAuth();
+const Loading = () => <p className="wrap quiet py-16" role="status">Loading</p>;
 
-  if (loading) {
+class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e: unknown) { console.error(e); }
+  render() {
+    if (!this.state.failed) return this.props.children;
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p>Loading...</p>
-        </div>
-      </div>
+      <main className="wrap grid justify-items-start gap-4 py-16">
+        <h1>This page broke</h1>
+        <p>Your saved data is safe. Reload to carry on.</p>
+        <button className="btn btn-main" onClick={() => location.assign("/dashboard")}>Reload</button>
+      </main>
     );
   }
+}
 
-  if (!user) {
-    return <Navigate to="/auth" replace />;
-  }
-
-  return <>{children}</>;
+const Private = () => {
+  const { ready, signedIn, hasPlan } = useStore();
+  const { pathname } = useLocation();
+  if (!ready) return <Loading />;
+  if (!signedIn) return <Navigate to="/auth" replace />;
+  if (!hasPlan && pathname === "/dashboard") return <Navigate to="/setup" replace />;
+  return <Outlet />;
+};
+const SignedOut = ({ children }: { children: ReactNode }) => {
+  const { ready, user } = useStore();
+  if (!ready) return <Loading />;
+  return user ? <Navigate to="/dashboard" replace /> : children;
+};
+const ScrollTop = () => {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
 };
 
-// Public Route Component (redirects to dashboard if already authenticated)
-const PublicRoute = ({ children }: { children: React.ReactNode }) => {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p>Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (user) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  return <>{children}</>;
-};
-
-const AppRoutes = () => {
+export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/auth" element={<PublicRoute><Auth /></PublicRoute>} />
-      <Route path="/setup" element={<ProtectedRoute><Setup /></ProtectedRoute>} />
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/daily-workout" element={<ProtectedRoute><DailyWorkout /></ProtectedRoute>} />
-      <Route path="/workout-session" element={<ProtectedRoute><WorkoutSession /></ProtectedRoute>} />
-      <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <Boundary>
+      <StoreProvider>
+        <BrowserRouter>
+          <ScrollTop />
+          <Toaster position="top-center" theme="dark" />
+          <Suspense fallback={<Loading />}>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/auth" element={<SignedOut><Auth /></SignedOut>} />
+              <Route element={<Private />}>
+                <Route path="/setup" element={<Setup />} />
+                <Route path="/workout-session" element={<Session />} />
+                <Route element={<Shell />}>
+                  <Route path="/dashboard" element={<Today />} />
+                  <Route path="/week" element={<Week />} />
+                  <Route path="/exercises" element={<Exercises />} />
+                  <Route path="/new-plan" element={<NewPlan />} />
+                  <Route path="/progress" element={<Progress />} />
+                  <Route path="/coach" element={<Coach />} />
+                  <Route path="/profile" element={<Profile />} />
+                </Route>
+              </Route>
+              <Route path="/daily-workout" element={<Navigate to="/dashboard" replace />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </StoreProvider>
+    </Boundary>
   );
-};
-
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <div className="min-h-screen bg-background font-body">
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <AppRoutes />
-            <AICoach />
-          </BrowserRouter>
-        </div>
-      </TooltipProvider>
-    </AuthProvider>
-  </QueryClientProvider>
-);
-
-export default App;
+}
