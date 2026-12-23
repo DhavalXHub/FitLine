@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
-import { StoreProvider, useStore } from "./lib/store";
+import { StoreProvider, justLeft, useStore } from "./lib/store";
 import Shell from "./components/Shell";
 import Landing from "./pages/Landing";
 
@@ -52,7 +52,7 @@ const Private = () => {
   const { ready, signedIn, hasPlan } = useStore();
   const { pathname } = useLocation();
   if (!ready) return <Waiting />;
-  if (!signedIn) return <Navigate to="/auth" replace />;
+  if (!signedIn) return <Navigate to={justLeft() ? "/" : "/auth"} replace />;
   if (!hasPlan && pathname === "/dashboard") return <Navigate to="/setup" replace />;
   return <Outlet />;
 };

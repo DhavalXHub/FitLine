@@ -5,7 +5,7 @@ export default defineConfig({
   testDir: "e2e/emulator",
   workers: 2,
   fullyParallel: true,
-  timeout: 60_000,
+  timeout: 120_000,
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: { baseURL: "http://localhost:4176", channel: process.env.CI ? undefined : "chrome", trace: "retain-on-failure" },

@@ -75,6 +75,11 @@ export const useStore = () => {
   return s;
 };
 
+let leftAt = 0;
+/** True for a moment after signing out on purpose. Private pages then lead to the home page, not to sign-in. */
+// eslint-disable-next-line react-refresh/only-export-components -- shares its state with the provider
+export const justLeft = () => Date.now() - leftAt < 5000;
+
 const DEMO = "fitline:demo";
 /** The name typed at sign-up, kept until setup saves it. */
 export const NAME_KEY = "fitline:name";
@@ -224,6 +229,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       startGuest: () => setDemoData((d) => (d?.sample === false ? d : { sample: false, profile: {}, logs: [] })),
       logout: async () => {
         clearAllSaved();
+        leftAt = Date.now();
         if (user) await signOut(auth);
         else { localStorage.removeItem(DEMO); setDemoData(null); }
       },
@@ -237,6 +243,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         await deleteDoc(ref);
         writePending(user.uid, noPending());
         clearAllSaved();
+        leftAt = Date.now();
         await deleteUser(user);
       },
     };

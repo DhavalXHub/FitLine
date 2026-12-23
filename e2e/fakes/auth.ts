@@ -21,8 +21,9 @@ export const createUserWithEmailAndPassword = async (_: unknown, email: string, 
 export const signInWithEmailAndPassword = async (_: unknown, email: string, password: string) => enter(accounts().find((a) => a.email === email && a.password === password) ?? fail("auth/invalid-credential")!);
 export const signInWithPopup = async () => enter(accounts().find((a) => a.email === "google@example.com") ?? { uid: "g1", email: "google@example.com", password: "", displayName: "Gita Rao", last: "" });
 export const sendPasswordResetEmail = async () => {};
-export const signOut = async () => set(null);
-export const deleteUser = async (u: User) => { save("fake:accounts", accounts().filter((a) => a.uid !== u.uid)); set(null); };
+/** The real one tells the app first and finishes later. */
+export const signOut = async () => { set(null); await new Promise((r) => setTimeout(r, 150)); };
+export const deleteUser = async (u: User) => { save("fake:accounts", accounts().filter((a) => a.uid !== u.uid)); set(null); await new Promise((r) => setTimeout(r, 150)); };
 export class GoogleAuthProvider { setCustomParameters() {} }
 export class GithubAuthProvider {}
 export class OAuthProvider {}
