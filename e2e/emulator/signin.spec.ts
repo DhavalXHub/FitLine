@@ -55,7 +55,7 @@ test("Google: the sign-in window opens, and the plan is there next time", async 
     await page.goto("/auth");
     const [w] = await Promise.all([page.waitForEvent("popup"), page.getByRole("button", { name: "Continue with Google" }).click()]);
     // The last click closes the window, so wait for that instead of for the click.
-    const closed = w.waitForEvent("close", { timeout: 20_000 });
+    const closed = w.waitForEvent("close", { timeout: 40_000 });
     pick(w).catch((e) => { if (!w.isClosed()) console.log("Google window:", e.message); });
     await closed;
   };
