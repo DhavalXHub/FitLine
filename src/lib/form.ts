@@ -81,7 +81,7 @@ const pushUp: Check = {
 };
 const press: Check = {
   view: "front", needs: ARM, both: true, looks: ["Full reach", "Even arms", "Level shoulders"], setup: FRONT,
-  rep: { of: "elbowPair", from: 100, to: 152, short: "Press all the way up", joints: ["elbow", "wrist"] },
+  rep: { of: "elbowPair", from: 100, to: 140, short: "Press all the way up", joints: ["elbow", "wrist"] },
   rules: [rule("even", "Press both arms evenly", ["wrist"], (f) => f.wristGap > 0.4), rule("level", "Keep your shoulders level", ["shoulder"], (f) => f.shoulderTilt > 13)],
 };
 const hinge = (soft: boolean): Check => ({
@@ -91,7 +91,7 @@ const hinge = (soft: boolean): Check => ({
 });
 const row: Check = {
   view: "side", needs: ARM, looks: ["Full pull", "Back angle", "No swinging"], setup: SIDE_STAND,
-  rep: { of: "elbow", from: 146, to: 112, short: "Pull higher", joints: ["elbow"] },
+  rep: { of: "elbow", from: 146, to: 118, short: "Pull higher", joints: ["elbow"] },
   rules: [rule("upright", "Lean forward more", ["shoulder", "hip"], (f) => f.lean < 26), rule("swing", "Do not swing your back", ["hip"], (f, _, s) => f.lean < s.lean - 20)],
 };
 
@@ -104,7 +104,7 @@ export const CHECKS: Record<string, Check> = {
   },
   "db-curl": {
     view: "side", needs: ARM, looks: ["Full curl", "Still elbows", "No leaning back"], setup: "Stand side-on, with your working arm nearest the camera.",
-    rep: { of: "elbow", from: 145, to: 62, short: "Bring the weight all the way up", joints: ["elbow", "wrist"] },
+    rep: { of: "elbow", from: 145, to: 82, short: "Bring the weight all the way up", joints: ["elbow", "wrist"] },
     rules: [rule("elbow", "Keep your elbow by your side", ["elbow"], (f) => Math.abs(f.armSwing) > 38), rule("lean", "Do not lean back", ["shoulder", "hip"], (f) => f.lean < -14)],
   },
   "db-shoulder-press": press, "overhead-press": press,
