@@ -8,6 +8,6 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [["list"], ["github"]] : "list",
-  use: { baseURL: "http://localhost:4176", channel: process.env.CI ? undefined : "chrome", trace: "retain-on-failure" },
+  use: { actionTimeout: 20_000, baseURL: "http://localhost:4176", channel: process.env.CI ? undefined : "chrome", trace: "retain-on-failure" },
   webServer: { command: "npm run build -- --mode emulator && npm run preview -- --mode emulator --port 4176 --strictPort", url: "http://localhost:4176", timeout: 120_000 },
 });
