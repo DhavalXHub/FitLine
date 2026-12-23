@@ -57,7 +57,9 @@ test("a guest trains, leaves, comes back and finishes", async ({ page }) => {
   for (let i = 0; i < 80 && !(await page.getByRole("heading", { name: /, done$/ }).isVisible()); i++) {
     const skip = page.getByRole("button", { name: "Skip rest" }), did = page.getByRole("button", { name: /Done, next set|I already did it/ });
     await skip.or(did).or(page.getByRole("heading", { name: /, done$/ })).first().waitFor();
-    if (await skip.isVisible()) await skip.click(); else if (await did.isVisible()) await did.click();
+    // A rest can end by itself just before the click, so a missed click only means looking again.
+    const next = (await skip.isVisible()) ? skip : did;
+    await next.click({ timeout: 5000 }).catch(() => {});
   }
   await expect(page.getByRole("heading", { name: /, done$/ })).toBeVisible();
   await page.getByRole("link", { name: "See progress" }).click();
