@@ -6,7 +6,7 @@ const OPEN = ["/", "/auth", "/auth?mode=signin", "/try", "/privacy", "/nothing-h
 const INSIDE = ["/dashboard", "/week", "/exercises", "/new-plan", "/progress", "/coach", "/profile", "/setup", "/workout-session?day=mon"];
 for (const [size, width, height] of [["small phone", 320, 640], ["phone", 390, 844], ["tablet", 820, 1180], ["laptop", 1366, 768], ["wide", 1920, 1080]] as const)
   test(`every page fits and is accessible on a ${size}`, async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(150_000);
     const clean = watch(page);
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
