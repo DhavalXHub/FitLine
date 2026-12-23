@@ -66,3 +66,4 @@ playwright-report
 
 # Old copy of the app, kept only on the author's computer
 /FitLine-main
+.vercel

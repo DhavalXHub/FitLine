@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
-    "test": "vitest run --exclude \"e2e\/**\" --exclude \"node_modules\/**\"",
+    "test": "vitest run --exclude \"e2e/**\" --exclude \"node_modules/**\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -45,5 +45,8 @@
     "typescript-eslint": "^8.0.1",
     "vite": "^7.2.2",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

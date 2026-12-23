@@ -1,6 +1,6 @@
 # FitLine
 
-**Live demo:** https://fit-line-main.vercel.app/
+**Live demo:** https://fitline-ten.vercel.app/
 
 Plan your own training week once. FitLine runs each session, moves your targets and tracks every set.
 
@@ -50,7 +50,17 @@ The browser tests of signed-in pages use a stand-in for Firebase (`e2e/fakes`), 
 1. **Vercel variables.** Under Settings, Environment Variables, add every variable from `.env.example`. All `VITE_FIREBASE_*` values must come from the same Firebase project. `GEMINI_API_KEY` is read only by the server, so do not give it a `VITE_` prefix.
 2. **Database rules.** In that same Firebase project, open Firestore Database, Rules, and publish the contents of `firestore.rules`. Without this, profiles cannot be saved.
 3. **Sign-in.** Under Authentication, enable Email/Password and Google, then add your Vercel domain under Settings, Authorized domains.
-4. **Release.** Open a pull request. Vercel builds a preview if the repository is connected. Merge to `main` to go live. If it is not connected, run `npx vercel login`, `npx vercel link` and `npx vercel --prod` in this folder.
+4. **Release.** The site is the `fitline` project on Vercel. It is not connected to GitHub, so pushing does not release it. From this folder:
+
+```powershell
+npx vercel@50 pull --yes --environment=production
+npx vercel@50 build --prod
+npx vercel deploy --prebuilt --prod
+```
+
+This builds on your computer with the Firebase values in `.env.local`. Version 50 is used for the build because newer ones need permission to create symbolic links on Windows. To release from GitHub instead, add every variable to Vercel first, then connect the repository.
+
+To test the live site, run `$env:LIVE_URL="https://fitline-ten.vercel.app"; npm run test:e2e`.
 
 `vercel.json` sets a Content Security Policy. Add any new outside service there, or the browser blocks it. `npm run preview` uses the same rules.
 
