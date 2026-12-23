@@ -60,7 +60,11 @@ test("Google: the sign-in window opens, and the plan is there next time", async 
     await closed;
   };
   await google(async (w) => {
-    await w.getByText("Add new account").click();
+    // The window ignores clicks until its script has loaded.
+    await expect(async () => {
+      await w.getByText("Add new account").click({ timeout: 1000 });
+      await expect(w.locator("#email-input")).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await w.locator("#email-input").fill("google@example.com");
     await w.locator("#display-name-input").fill("Gita Rao");
     await w.getByRole("button", { name: /Sign in with/ }).click();

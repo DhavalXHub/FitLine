@@ -43,7 +43,7 @@ Fill in `.env.local` first. [FIREBASE_SETUP.md](FIREBASE_SETUP.md) covers Fireba
 | `npm run lint` | ESLint |
 | `npm run build` | Production build |
 
-The browser tests of signed-in pages use a stand-in for Firebase (`e2e/fakes`), so they never touch a real project. They do not test `firestore.rules`.
+The browser tests of signed-in pages use a stand-in for Firebase (`e2e/fakes`), so they never touch a real project. `npm run test:firebase` tests `firestore.rules` and real sign-in on Firebase's emulator. It needs Java 25 or newer, and GitHub runs it on every push.
 
 ## Deploy
 
